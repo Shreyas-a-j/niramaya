@@ -1,0 +1,9 @@
+{
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/asha", "destination": "/index.html" },
+    { "source": "/doctor", "destination": "/index.html" },
+    { "source": "/demo", "destination": "/index.html" }
+  ]
+}
