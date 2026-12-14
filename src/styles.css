@@ -186,3 +186,4 @@ pre { overflow: auto; max-height: 290px; padding: 9px; margin-top: 6px; backgrou
 .packets { min-height: 42px; max-height: 180px; overflow-y: auto; padding-bottom: 4px; }
 .map-controls { display: inline-flex; align-items: center; gap: 8px; }
 .motion-toggle { font-size: .67rem; color: #a6d9d5; min-height: 44px; padding: 5px 8px; border: 1px solid #30485a; border-radius: 8px; }
+.morph-status { color: #b4f4df; font-size: .74rem; padding-top: 8px; }

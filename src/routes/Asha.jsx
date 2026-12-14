@@ -54,12 +54,14 @@ export default function Asha() {
     setMessage('')
     if (!origin) return
     const targets = [
+      ['ageMonths', extracted.patient.ageMonths], ['durationHours', extracted.durationHours],
+      ['pregnant', extracted.patient.pregnant == null ? null : t(extracted.patient.pregnant ? 'yes' : 'no')],
       ...Object.entries(extracted.vitals).filter(([, value]) => value != null),
       ...extracted.symptoms.map(code => [`symptom-${code}`, t(code)])
-    ].slice(0, 5)
+    ].filter(([, value]) => value != null).slice(0, 8)
     const particles = targets.flatMap(([id, label], index) => {
       const target = document.getElementById(id)?.getBoundingClientRect()
-      if (!target || target.top > innerHeight || target.bottom < 0) return []
+      if (!target) return []
       return [{ id: `${Date.now()}-${id}`, label, x: origin.left + origin.width * (.24 + index * .1), y: origin.top + origin.height / 2, targetX: target.left + 12, targetY: target.top + 8 }]
     })
     clearTimeout(wordTimer.current)

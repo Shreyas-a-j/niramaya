@@ -28,7 +28,7 @@ export default function VitalsForm({ fields, setFields, t, reviewed }) {
         <NumberField name="durationHours" t={t} value={fields.durationHours} onChange={durationHours => setFields(previous => ({ ...previous, durationHours }))} min={0} max={8760} step="any" />
         {Object.entries(vitalLimits).map(([name, [min, max]]) => <NumberField key={name} name={name} t={t} value={fields.vitals[name]} onChange={value => vital(name, value)} min={min} max={max} step={name === 'temperatureC' || name === 'spo2Percent' ? 'any' : 1} />)}
       </div>
-      <fieldset className="pregnancy">
+      <fieldset id="pregnant" className="pregnancy">
         <legend>{t('pregnant')}</legend>
         {[null, true, false].map((value, index) => <label key={index} className="chip">
           <input type="radio" name="pregnant" checked={fields.patient.pregnant === value} onChange={() => patient('pregnant', value)} />
