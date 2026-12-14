@@ -20,7 +20,7 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
       recognizer.current.onend = null
       recognizer.current.onresult = null
       recognizer.current.onerror = null
-      recognizer.current.abort()
+      try { recognizer.current.abort() } catch { /* Already stopped. */ }
     }
   }, [])
 
@@ -93,7 +93,7 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
       <p className="privacy-note">{t('privacy')}</p>
       {error && <p role="status" className="warning">{t('speechError')}</p>}
       <div className="action-row">
-        <button type="button" className="button button-primary" onClick={record} disabled={sampleActive}>
+        <button type="button" className="button button-primary" onClick={() => { try { record() } catch { recognizer.current = null; setListening(false); setError(true) } }} disabled={sampleActive}>
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
           </svg>

@@ -21,6 +21,7 @@ h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.7rem, 4vw, 3rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 720; }
 h2 { font-size: 1rem; letter-spacing: -.015em; font-weight: 700; }
 main { min-height: calc(100vh - 126px); }
+.screen-loading { min-height: 75vh; padding: 10vh 24px; max-width: 600px; margin: auto; display: grid; align-content: center; gap: 20px; }
 .muted { color: var(--muted); }
 .small { font-size: .79rem; }
 .warning { color: #ffd28a; font-size: .82rem; }

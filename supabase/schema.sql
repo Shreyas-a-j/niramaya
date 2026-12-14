@@ -1,3 +1,22 @@
+-- DEMO ONLY: public read/insert policies are unsuitable for real patient data.
+-- Use synthetic structured records only. Never put a service-role key in VITE_*.
+create or replace function public.demo_compact_json(value jsonb) returns text
+language plpgsql immutable strict set search_path = public as $$
+declare result text;
+begin
+  case jsonb_typeof(value)
+    when 'object' then
+      select '{' || coalesce(string_agg(to_jsonb(key)::text || ':' || public.demo_compact_json(val), ',' order by key), '') || '}'
+        into result from jsonb_each(value) as entries(key, val);
+    when 'array' then
+      select '[' || coalesce(string_agg(public.demo_compact_json(val), ',' order by position), '') || ']'
+        into result from jsonb_array_elements(value) with ordinality as entries(val, position);
+    else result := value::text;
+  end case;
+  return result;
+end
+$$;
+
 create table if not exists public.patients (
   id uuid primary key,
   level text not null check (level in ('RED', 'AMBER', 'GREEN')),
@@ -5,14 +24,19 @@ create table if not exists public.patients (
   payload jsonb not null check (jsonb_typeof(payload) = 'object'),
   fhir jsonb not null check (jsonb_typeof(fhir) = 'object'),
   created_at timestamptz not null default now(),
-  synced_at timestamptz not null default now(),
-  constraint patient_packet_size check (
-    octet_length(jsonb_build_object(
-      'id', id, 'level', level, 'score', score, 'payload', payload,
-      'fhir', fhir, 'created_at', created_at, 'synced_at', synced_at
-    )::text) < 120000
-  )
+  synced_at timestamptz not null default now()
 );
+-- Compact JSON counts the same UTF-8 upload object as the browser (no sync metadata).
+alter table public.patients drop constraint if exists patient_packet_size;
+alter table public.patients add constraint patient_packet_size check (
+  octet_length(public.demo_compact_json(jsonb_build_object(
+    'id', id, 'level', level, 'score', score, 'payload', payload, 'fhir', fhir,
+    'created_at', to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  ))) < 120000
+);
+alter table public.patients drop constraint if exists synthetic_only;
+alter table public.patients add constraint synthetic_only
+  check (coalesce(payload->'synthetic' = 'true'::jsonb, false)) not valid;
 create index if not exists patients_level_score_idx
   on public.patients (level, score desc);
 alter table public.patients enable row level security;

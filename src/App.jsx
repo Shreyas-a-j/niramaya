@@ -1,13 +1,15 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
-import Asha from './routes/Asha.jsx'
-import Doctor from './routes/Doctor.jsx'
-import Demo from './routes/Demo.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { startSync } from './lib/sync.js'
 
-const routes = { '/asha': Asha, '/doctor': Doctor, '/demo': Demo }
+const routes = {
+  '/asha': lazy(() => import('./routes/Asha.jsx')),
+  '/doctor': lazy(() => import('./routes/Doctor.jsx')),
+  '/demo': lazy(() => import('./routes/Demo.jsx'))
+}
 const path = window.location.pathname.replace(/\/$/, '') || '/asha'
-const Screen = routes[path] ?? Asha
+const Screen = routes[path] ?? routes['/asha']
 
 export default function App() {
   useEffect(startSync, [])
@@ -19,7 +21,7 @@ export default function App() {
           <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
       </nav>
     </header>
-    <main><Screen /></main>
+    <main><ErrorBoundary><Suspense fallback={<p className="screen-loading" role="status">Opening Niramaya…</p>}><Screen /></Suspense></ErrorBoundary></main>
     <footer className="app-footer">Hackathon prototype · Use synthetic cases only</footer>
   </MotionConfig>
 }

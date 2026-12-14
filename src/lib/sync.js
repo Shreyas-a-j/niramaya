@@ -1,5 +1,6 @@
 import { db } from './db.js'
 import { upload } from './supabase.js'
+import { drainQueue } from './sync-engine.js'
 
 export const syncEvents = new EventTarget()
 let running = false
@@ -19,35 +20,20 @@ export function setSimulatedOffline(value) {
 export async function flushQueue() {
   if (running || !canSync()) return
   running = true
+  const drain = () => drainQueue({ database: db, send: upload, isOnline: canSync,
+    onSynced: record => syncEvents.dispatchEvent(new CustomEvent('synced', { detail: record })) })
   try {
     if (navigator.locks) {
       await navigator.locks.request('niramaya-upload', { ifAvailable: true }, lock => {
-        if (lock) return drainQueue()
+        if (lock) return drain()
       })
     } else {
-      await drainQueue()
+      await drain()
     }
   } catch {
     syncEvents.dispatchEvent(new Event('storage-error'))
   } finally {
     running = false
-  }
-}
-
-async function drainQueue() {
-  const due = await db.queue.where('nextAttemptAt').belowOrEqual(Date.now()).sortBy('nextAttemptAt')
-  for (const item of due) {
-    if (!canSync()) break
-    try {
-      await upload(item.record)
-      await db.queue.delete(item.id)
-      syncEvents.dispatchEvent(new CustomEvent('synced', { detail: item.record }))
-    } catch {
-      const attempts = item.attempts + 1
-      await db.queue.update(item.id, {
-        attempts, nextAttemptAt: Date.now() + Math.min(60_000, 1000 * 2 ** Math.min(attempts, 6))
-      })
-    }
   }
 }
 

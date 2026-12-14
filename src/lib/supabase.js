@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import { db } from './db.js'
 import { seedRecords } from './seed-data.js'
 import { assertPacketSize, readRecord, uploadPacket } from './record.js'
+import { saveLocalPacket } from './sync-engine.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
@@ -26,11 +27,7 @@ export async function upload(record) {
   if (invalidConfig) throw new Error('Check the Supabase environment variables.')
   const packet = uploadPacket(record)
   if (!client) {
-    await db.transaction('rw', db.demoPatients, async () => {
-      if (!(await db.demoPatients.get(packet.id))) {
-        await db.demoPatients.add({ ...packet, synced_at: new Date().toISOString() })
-      }
-    })
+    await saveLocalPacket(db, packet)
     return
   }
   const { error } = await client.from('patients').upsert(packet, {
@@ -69,6 +66,10 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
   let closed = false
   let loading = false
   let live = false
+  let receivedSnapshot = false
+  void db.cloudPatients.where('project').equals(url).toArray().then(rows => {
+    if (!closed && !receivedSnapshot) onSnapshot(rows.map(readRecord).filter(Boolean))
+  }).catch(() => {})
   async function refresh() {
     if (closed || loading) return
     loading = true
@@ -87,8 +88,13 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
       }
       if (closed) return
       const valid = rows.map(readRecord).filter(Boolean)
+      receivedSnapshot = true
       onSnapshot(valid)
       onStatus(valid.length < rows.length ? 'invalid' : live ? 'live' : 'refreshing')
+      await db.transaction('rw', db.cloudPatients, async () => {
+        await db.cloudPatients.where('project').equals(url).delete()
+        await db.cloudPatients.bulkPut(valid.map(row => ({ ...row, project: url })))
+      }).catch(() => {})
     } catch {
       if (!closed) onStatus('error')
     } finally {
@@ -98,7 +104,10 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
   const channel = client.channel(`patients-${crypto.randomUUID()}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'patients' }, ({ new: row }) => {
       const valid = readRecord(row)
-      if (!closed && valid) onInsert(valid)
+      if (!closed && valid) {
+        onInsert(valid)
+        void db.cloudPatients.put({ ...valid, project: url }).catch(() => {})
+      }
       else if (!closed) onStatus('invalid')
     })
     .subscribe(status => {
