@@ -41,17 +41,26 @@ export default function VoiceIntake({ locale, t, transcript, setTranscript, appl
     instance.continuous = true
     let finalText = ''
     let latestText = ''
-    const finals = new Map()
     setError('')
     setListening(true)
     instance.onresult = event => {
+      let nextFinal = ''
       let partial = ''
       for (let index = 0; index < event.results.length; index++) {
         const result = event.results[index]
-        if (result.isFinal) finals.set(index, result[0].transcript.trim())
-        else partial += result[0].transcript
+        const text = result[0]?.transcript?.trim() ?? ''
+        if (!text) continue
+        if (result.isFinal) {
+          if (!nextFinal || text.toLowerCase().startsWith(nextFinal.toLowerCase())) nextFinal = text
+          else if (!nextFinal.toLowerCase().endsWith(text.toLowerCase())) nextFinal = `${nextFinal} ${text}`
+        } else {
+          partial = !partial || text.toLowerCase().startsWith(partial.toLowerCase()) ? text : `${partial} ${text}`
+        }
       }
-      finalText = [...finals.values()].join(' ')
+      if (nextFinal && partial.toLowerCase().startsWith(nextFinal.toLowerCase())) {
+        partial = partial.slice(nextFinal.length).trim()
+      }
+      finalText = nextFinal
       latestText = `${finalText} ${partial}`.trim()
       setActivity(event.results.length + partial.length)
       setTranscript(latestText, 'speech')
