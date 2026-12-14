@@ -29,14 +29,14 @@ export default function VoiceIntake({ locale, t, transcript, setTranscript, appl
     if (value.trim()) apply(value, source, origin.current?.getBoundingClientRect())
   }
 
-  function record() {
+  function record(lang = locale) {
     if (recognizer.current) { recognizer.current.stop(); return }
     const SpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
     if (!SpeechRecognition) { setError('unsupported'); return }
     const instance = new SpeechRecognition()
     recognizer.current = instance
     if (!navigator.onLine && 'processLocally' in instance) instance.processLocally = true
-    instance.lang = locale
+    instance.lang = lang
     instance.interimResults = true
     instance.continuous = true
     let finalText = ''
@@ -57,9 +57,13 @@ export default function VoiceIntake({ locale, t, transcript, setTranscript, appl
       setTranscript(latestText, 'speech')
     }
     instance.onerror = event => {
-      setError(event?.error || 'error'); setListening(false)
       if (recognizer.current === instance) recognizer.current = null
       try { instance.abort() } catch { /* Recognition already ended. */ }
+      if (event?.error === 'language-not-supported' && lang.includes('-')) {
+        record(lang.split('-')[0])
+        return
+      }
+      setError(event?.error || 'error'); setListening(false)
     }
     instance.onend = () => {
       recognizer.current = null
