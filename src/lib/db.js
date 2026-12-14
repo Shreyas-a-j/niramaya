@@ -56,6 +56,10 @@ db.version(6).stores({
   }
 })
 
+db.version(7).stores({
+  patients: 'id,householdId,memberCode'
+})
+
 export const watchQueue = (callback, destination = 'local') => liveQuery(() => db.queue.where('destination').equals(destination)
   .filter(item => (item.kind ?? 'case') === 'case').toArray()).subscribe(callback)
 

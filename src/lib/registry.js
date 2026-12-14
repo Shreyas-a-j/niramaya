@@ -32,7 +32,7 @@ export async function applyCardScan(database, card, now = Date.now()) {
   let household = await database.households.where('code').equals(code).first()
   const created = !household
   if (!household) household = makeHousehold({ code, village: 'From card' })
-  const existing = await database.patients.where('household_id').equals(household.id).toArray()
+  const existing = await database.patients.where('householdId').equals(household.id).toArray()
   const scanned = []
   await database.transaction('rw', database.households, database.patients, async () => {
     if (created) await database.households.add(household)
@@ -48,17 +48,17 @@ export async function applyCardScan(database, card, now = Date.now()) {
       scanned.push(patient)
     }
   })
-  const members = await database.patients.where('household_id').equals(household.id).toArray()
+  const members = await database.patients.where('householdId').equals(household.id).toArray()
   return { household, members, scanned, created }
 }
 
 export async function lookupMember(database, householdCode, memberCode) {
   const household = await database.households.where('code').equals(String(householdCode).toUpperCase()).first()
   if (!household) return null
-  const patient = await database.patients.where('household_id').equals(household.id)
+  const patient = await database.patients.where('householdId').equals(household.id)
     .filter(row => row.memberCode === String(memberCode).toUpperCase()).first()
   if (!patient) return null
-  const members = await database.patients.where('household_id').equals(household.id).toArray()
+  const members = await database.patients.where('householdId').equals(household.id).toArray()
   return { household, patient, members }
 }
 
@@ -87,7 +87,7 @@ export async function registerHousehold({ village, members, now = Date.now() }) 
 }
 
 export async function nextMember(householdId) {
-  const members = await db.patients.where('household_id').equals(householdId).toArray()
+  const members = await db.patients.where('householdId').equals(householdId).toArray()
   return nextMemberCode(members)
 }
 
