@@ -8,9 +8,10 @@ export async function saveLocalPacket(database, packet, now = () => new Date().t
   })
 }
 
-export async function drainQueue({ database, send, isOnline, now = Date.now, onSynced = () => {} }) {
+export async function drainQueue({ database, send, isOnline, now = Date.now, onSynced = () => {}, destination = 'local' }) {
   const due = await database.queue.where('nextAttemptAt').belowOrEqual(now()).sortBy('nextAttemptAt')
   for (const item of due) {
+    if ((item.destination ?? 'local') !== destination) continue
     if (!isOnline()) break
     try {
       await send(item.record)

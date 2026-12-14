@@ -16,10 +16,11 @@ db.version(2).stores({ queue: 'id,nextAttemptAt', demoPatients: 'id,synced_at' }
   })
 })
 db.version(3).stores({ cloudPatients: '[project+id],project' })
+db.version(4).stores({ queue: 'id,nextAttemptAt,destination' }).upgrade(tx => tx.table('queue').toCollection().modify(item => { item.destination ??= 'local' }))
 
-export const watchQueue = callback => liveQuery(() => db.queue.toArray()).subscribe(callback)
+export const watchQueue = (callback, destination = 'local') => liveQuery(() => db.queue.where('destination').equals(destination).toArray()).subscribe(callback)
 
-export function enqueue(record) {
+export function enqueue(record, destination = 'local') {
   assertPacketSize(record)
-  return db.queue.add({ id: record.id, record, attempts: 0, nextAttemptAt: 0 })
+  return db.queue.add({ id: record.id, record, destination, attempts: 0, nextAttemptAt: 0 })
 }

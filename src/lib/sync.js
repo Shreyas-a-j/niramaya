@@ -1,5 +1,5 @@
 import { db } from './db.js'
-import { upload } from './supabase.js'
+import { upload, queueDestination } from './supabase.js'
 import { drainQueue } from './sync-engine.js'
 
 export const syncEvents = new EventTarget()
@@ -21,10 +21,10 @@ export function setSimulatedOffline(value) {
 export async function flushQueue() {
   if (running || !canSync()) return
   running = true
-  const drain = () => drainQueue({ database: db, send: upload, isOnline: canSync,
+  const drain = () => drainQueue({ database: db, send: upload, isOnline: canSync, destination: queueDestination,
     onSynced: record => {
       syncEvents.dispatchEvent(new CustomEvent('synced', { detail: record }))
-      channel?.postMessage(record)
+      channel?.postMessage({ record, destination: queueDestination })
     } })
   try {
     if (navigator.locks) {
@@ -44,9 +44,12 @@ export async function flushQueue() {
 export function startSync() {
   if ('BroadcastChannel' in window) {
     channel = new BroadcastChannel('niramaya-sync')
-    channel.onmessage = event => syncEvents.dispatchEvent(new CustomEvent('synced', { detail: event.data }))
+    channel.onmessage = ({ data }) => {
+      if (data?.destination === queueDestination && data.record?.id) syncEvents.dispatchEvent(new CustomEvent('synced', { detail: data.record }))
+    }
   }
   const updateSimulatedConnection = event => {
+    if (event.key === 'niramaya-reset') { window.dispatchEvent(new Event('niramaya-reset')); return }
     if (event.key !== offlineKey && event.key !== null) return
     simulatedOffline = event.newValue === 'true'
     syncEvents.dispatchEvent(new Event('connection'))

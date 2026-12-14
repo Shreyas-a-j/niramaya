@@ -72,3 +72,14 @@ test('pausing during a drain stops before sending the next committed packet', as
   await drainQueue({ database: db, isOnline: () => online, send: async () => { calls++; online = false } })
   assert.equal(calls, 1); assert.equal(await db.queue.count(), 1)
 })
+
+test('local rehearsals cannot drain a cloud packet or send local packets to the cloud', async () => {
+  await db.queue.clear()
+  await enqueue(makeRecord(emptyFields(), {}), 'https://synthetic-project.invalid')
+  await enqueue(makeRecord(emptyFields(), {}), 'local')
+  let calls = 0
+  await drainQueue({ database: db, destination: 'local', isOnline: () => true, send: async () => calls++ })
+  assert.equal(calls, 1)
+  assert.equal(await db.queue.count(), 1)
+  assert.equal((await db.queue.toArray())[0].destination, 'https://synthetic-project.invalid')
+})

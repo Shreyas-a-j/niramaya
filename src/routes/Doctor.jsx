@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import CaseDetail from '../components/CaseDetail.jsx'
 import CaseList from '../components/CaseList.jsx'
 import Constellation from '../components/Constellation.jsx'
@@ -14,7 +14,7 @@ const statusNames = {
   invalid: 'Invalid demo rows skipped'
 }
 
-export default function Doctor({ split = false }) {
+export default function Doctor({ split = false, stageRef }) {
   const [cases, setCases] = useState({})
   const [status, setStatus] = useState('loading')
   const [paused, setPaused] = useState(false)
@@ -26,9 +26,7 @@ export default function Doctor({ split = false }) {
     .sort((a, b) => b.synced_at.localeCompare(a.synced_at))[0], [cases])
 
   useEffect(() => subscribeCases({
-    onSnapshot: entries => setCases(previous => ({
-      ...previous, ...Object.fromEntries(entries.map(row => [row.id, row]))
-    })),
+    onSnapshot: entries => setCases(Object.fromEntries(entries.map(row => [row.id, row]))),
     onInsert: row => {
       setCases(previous => ({ ...previous, [row.id]: row }))
       syncEvents.dispatchEvent(new CustomEvent('case-arrived', { detail: row }))
@@ -40,6 +38,8 @@ export default function Doctor({ split = false }) {
     setSelected(id)
     requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'nearest' }))
   }
+
+  useImperativeHandle(stageRef, () => ({ select, reset: () => setSelected(null) }))
 
   return <article className="doctor">
     <header className="doctor-head">

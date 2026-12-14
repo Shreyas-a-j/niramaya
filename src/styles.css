@@ -222,3 +222,18 @@ pre { overflow: auto; max-height: 290px; padding: 9px; margin-top: 6px; backgrou
 .close { width: 44px; min-height: 44px; }
 @media (max-width: 1050px) { .evidence-columns { grid-template-columns: 1fr 1fr; } .evidence-columns .fhir-panel { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .evidence-columns { grid-template-columns: 1fr; } .evidence-columns .fhir-panel { grid-column: auto; } }
+
+.demo-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.stage-console { position: relative; max-width: 1420px; margin: 16px auto 0; padding: 12px 16px; border: 1px solid #2a4151; border-radius: 13px; background: #101d2a; overflow: hidden; }
+.stage-console.is-running { position: sticky; top: 0; z-index: 25; border-color: #428577; box-shadow: 0 10px 24px #050a13a0; }
+.stage-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.stage-clock { font: 1.15rem ui-monospace, monospace; color: #b6f8e3; margin-right: 8px; font-variant-numeric: tabular-nums; min-width: 112px; }
+.stage-clock span { color: #9dafc3; font-size: .8rem; }
+.stage-mode { color: var(--muted); margin-left: auto; font-size: .7rem; }
+.stage-caption { margin: 12px 0 5px; }
+.stage-caption h2 { color: #d8fff2; font-size: 1.1rem; }
+.stage-caption p, .stage-message { color: #a8bfd1; font-size: .78rem; line-height: 1.5; margin-top: 5px; }
+.stage-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: #73eac8; transform-origin: left; }
+.case-detail, .doctor { scroll-margin-top: 170px; }
+@media (max-width: 1499px) { .stage-console { margin-inline: clamp(12px, 3vw, 40px); } }
+@media (max-width: 710px) { .stage-mode { margin-left: 0; width: 100%; } .stage-clock { font-size: .9rem; min-width: 95px; } .stage-controls .button { font-size: .7rem; } }

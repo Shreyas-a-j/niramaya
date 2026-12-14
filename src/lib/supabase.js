@@ -9,8 +9,10 @@ const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
 const cloud = url && key
 export const configError = Boolean(url || key) && !cloud
+export const localRehearsal = new URLSearchParams(window.location.search).get('local') === '1'
+export const queueDestination = !localRehearsal && cloud ? url : 'local'
 let client
-if (cloud) {
+if (cloud && !localRehearsal) {
   try {
     client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
@@ -20,7 +22,7 @@ if (cloud) {
   }
 }
 export const cloudMode = Boolean(client)
-export const invalidConfig = configError || Boolean(cloud && !client)
+export const invalidConfig = !localRehearsal && (configError || Boolean(cloud && !client))
 
 export async function upload(record) {
   assertPacketSize(record)

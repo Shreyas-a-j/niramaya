@@ -1,17 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import VoiceIntake from '../components/VoiceIntake.jsx'
 import VitalsForm from '../components/VitalsForm.jsx'
 import PhotoCheck from '../components/PhotoCheck.jsx'
 import RiskRing from '../components/RiskRing.jsx'
 import QueueStack from '../components/QueueStack.jsx'
-import { extract } from '../lib/extract.js'
+import { queueDestination } from '../lib/supabase.js'
+import { extract, samples } from '../lib/extract.js'
 import { translate } from '../lib/i18n.js'
 import { scoreTriage } from '../lib/rules.js'
 import { emptyFields, makeRecord } from '../lib/record.js'
 import { enqueue, watchQueue } from '../lib/db.js'
 import { canSync, flushQueue, isSimulatedOffline, setSimulatedOffline, syncEvents } from '../lib/sync.js'
 
-export default function Asha() {
+export default function Asha({ stageRef }) {
   const [locale, setLocale] = useState('en-IN')
   const [input, setInput] = useState({ transcript: '', source: 'typed' })
   const [fields, setFields] = useState(emptyFields)
@@ -31,7 +32,7 @@ export default function Asha() {
     Object.values(fields.vitals).some(value => value != null)
 
   useEffect(() => {
-    const subscription = watchQueue({ next: setQueue, error: () => setMessage('storage') })
+    const subscription = watchQueue({ next: setQueue, error: () => setMessage('storage') }, queueDestination)
     const update = () => { setConnected(canSync()); setOffline(isSimulatedOffline()) }
     const error = () => setMessage('storage')
     for (const name of ['online', 'offline']) window.addEventListener(name, update)
@@ -77,15 +78,24 @@ export default function Asha() {
     setSaving(true)
     try {
       const record = makeRecord(fields, { ...input, transcript: input.transcript.trim(), locale })
-      await enqueue(record)
+      await enqueue(record, queueDestination)
       setMessage('saved')
       setInput({ transcript: '', source: 'typed' })
       setFields(emptyFields())
       setReviewed(false)
       void flushQueue()
+      return record
     } catch { setMessage('saveError') }
     finally { savingNow.current = false; setSaving(false) }
   }
+
+  useImperativeHandle(stageRef, () => ({
+    sample(index) {
+      apply(samples[locale][index], 'sample', document.querySelector('.voice-signal')?.getBoundingClientRect())
+    },
+    save: () => save({ preventDefault() {} }),
+    clear() { setInput({ transcript: '', source: 'typed' }); setFields(emptyFields()); setMessage(''); setReviewed(false) }
+  }))
 
   return <article className="asha" lang={locale}>
     <header className="intake-head">
