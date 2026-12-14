@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { packetBytes } from '../lib/record.js'
+import SafetyNotice from './SafetyNotice.jsx'
 
 export function sizeKB(bytes) {
   return `${(bytes / 1000).toFixed(2)} KB`
@@ -21,5 +22,6 @@ export default function QueueStack({ queue, t }) {
         )}
       </AnimatePresence>
     </div>
+    <SafetyNotice t={t} compact />
   </section>
 }

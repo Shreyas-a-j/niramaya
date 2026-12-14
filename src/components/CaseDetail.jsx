@@ -3,6 +3,7 @@ import { packetBytes } from '../lib/record.js'
 import { caseLabel } from './CaseList.jsx'
 import { sizeKB } from './QueueStack.jsx'
 import FhirPanel from './FhirPanel.jsx'
+import SafetyNotice from './SafetyNotice.jsx'
 
 const t = translate()
 
@@ -15,6 +16,7 @@ export default function CaseDetail({ row, onClose }) {
       <span className="case-level"><span className="status-dot" />{row.level}</span>
       <span>Score {row.score}</span><span>{sizeKB(packetBytes(row))}</span>
     </div>
+    <SafetyNotice compact />
     <dl className="detail-grid">
       {[['ageMonths', payload.patient.ageMonths], ['durationHours', payload.durationHours],
         ['pregnant', t(payload.patient.pregnant == null ? 'unknown' : payload.patient.pregnant ? 'yes' : 'no')],

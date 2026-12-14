@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { liveQuery } from 'dexie'
 import { db } from './db.js'
 import { seedRecords } from './seed-data.js'
+import { assertPacketSize, readRecord, uploadPacket } from './record.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
@@ -21,8 +22,9 @@ export const cloudMode = Boolean(client)
 export const invalidConfig = configError || Boolean(cloud && !client)
 
 export async function upload(record) {
+  assertPacketSize(record)
   if (invalidConfig) throw new Error('Check the Supabase environment variables.')
-  const { synced_at, ...packet } = record
+  const packet = uploadPacket(record)
   if (!client) {
     await db.transaction('rw', db.demoPatients, async () => {
       if (!(await db.demoPatients.get(packet.id))) {
@@ -54,7 +56,10 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     seed.then(() => {
       if (closed) return
       subscription = liveQuery(() => db.demoPatients.toArray()).subscribe({
-        next(rows) { onSnapshot(rows); onStatus('local') },
+        next(rows) {
+          const valid = rows.map(readRecord).filter(Boolean)
+          onSnapshot(valid); onStatus(valid.length < rows.length ? 'invalid' : 'local')
+        },
         error() { onStatus('error') }
       })
     }).catch(() => { if (!closed) onStatus('error') })
@@ -81,8 +86,9 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
         cursor = data.at(-1).id
       }
       if (closed) return
-      onSnapshot(rows)
-      onStatus(live ? 'live' : 'refreshing')
+      const valid = rows.map(readRecord).filter(Boolean)
+      onSnapshot(valid)
+      onStatus(valid.length < rows.length ? 'invalid' : live ? 'live' : 'refreshing')
     } catch {
       if (!closed) onStatus('error')
     } finally {
@@ -91,7 +97,9 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
   }
   const channel = client.channel(`patients-${crypto.randomUUID()}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'patients' }, ({ new: row }) => {
-      if (!closed) onInsert(row)
+      const valid = readRecord(row)
+      if (!closed && valid) onInsert(valid)
+      else if (!closed) onStatus('invalid')
     })
     .subscribe(status => {
       if (closed) return

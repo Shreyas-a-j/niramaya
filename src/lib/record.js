@@ -2,7 +2,11 @@ import { makeFhir, vitalLimits } from './fhir.js'
 import { scoreTriage, symptomCodes } from './rules.js'
 
 export const packetLimit = 120_000
-export const packetBytes = record => new TextEncoder().encode(JSON.stringify(record)).length
+export const packetBytes = record => new TextEncoder().encode(JSON.stringify(uploadPacket(record))).length
+export const uploadPacket = ({ synced_at, ...packet }) => packet
+export function assertPacketSize(record) {
+  if (packetBytes(record) >= packetLimit) throw new Error('Packet exceeds the 120 KB limit.')
+}
 
 export function emptyFields() {
   return {
@@ -13,7 +17,7 @@ export function emptyFields() {
 
 export function makeRecord(fields, intake, options = {}) {
   const id = options.id ?? globalThis.crypto.randomUUID()
-  const created_at = options.createdAt ?? new Date().toISOString()
+  const created_at = new Date(options.createdAt ?? Date.now()).toISOString()
   const { patient, symptoms, durationHours, vitals } = fields
   const clean = {
     patient: {
@@ -26,11 +30,37 @@ export function makeRecord(fields, intake, options = {}) {
   }
   const { level, score, reasons } = scoreTriage(clean)
   const record = {
-    id, level, score, payload: { schemaVersion: 1, intake, ...clean, triage: { reasons } },
+    id, level, score, payload: { schemaVersion: 1, synthetic: true, intake: safeIntake(clean, intake), ...clean, triage: { reasons } },
     fhir: makeFhir(id, created_at, clean.vitals, undefined, clean.symptoms), created_at, synced_at: null
   }
-  if (packetBytes(record) >= packetLimit) throw new Error('Packet exceeds the 120 KB limit.')
+  assertPacketSize(record)
   return record
+}
+
+// Free text stays in memory. Only this generated, identity-free summary is stored.
+function safeIntake(fields, intake = {}) {
+  const { patient, vitals, symptoms, durationHours } = fields
+  const facts = [
+    ...Object.entries(patient), ['durationHours', durationHours],
+    ...Object.entries(vitals)
+  ].filter(([, value]) => value != null).map(([key, value]) => `${key}: ${value}`)
+  return {
+    source: ['typed', 'speech', 'sample'].includes(intake.source) ? intake.source : 'typed',
+    locale: ['en-IN', 'hi-IN', 'kn-IN'].includes(intake.locale) ? intake.locale : 'en-IN',
+    transcript: `Synthetic case. ${[...facts, ...symptoms].join('; ')}`
+  }
+}
+
+export function readRecord(row) {
+  try {
+    if (!row || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(row.id) ||
+      !Number.isFinite(Date.parse(row.created_at)) || !row.payload?.patient ||
+      !row.payload.vitals || !Array.isArray(row.payload.symptoms)) return null
+    // Rebuild the allowlisted shape: public demo inserts are untrusted JSON.
+    const clean = makeRecord(row.payload, row.payload.intake, { id: row.id, createdAt: row.created_at })
+    clean.synced_at = Number.isFinite(Date.parse(row.synced_at)) ? row.synced_at : null
+    return clean
+  } catch { return null }
 }
 
 function bounded(value, min, max) {

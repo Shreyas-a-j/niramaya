@@ -49,12 +49,7 @@ export default function Asha() {
   function apply(value, source, origin) {
     const extracted = extract(value)
     if (source) setInput({ transcript: value, source })
-    setFields(previous => source === 'sample' ? extracted : {
-      patient: { ageMonths: extracted.patient.ageMonths ?? previous.patient.ageMonths, pregnant: extracted.patient.pregnant ?? previous.patient.pregnant },
-      durationHours: extracted.durationHours ?? previous.durationHours,
-      symptoms: [...new Set([...previous.symptoms, ...extracted.symptoms])],
-      vitals: Object.fromEntries(Object.entries(extracted.vitals).map(([key, value]) => [key, value ?? previous.vitals[key]]))
-    })
+    setFields(extracted)
     setReviewed(true)
     setMessage('')
     if (!origin) return

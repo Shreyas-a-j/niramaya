@@ -22,7 +22,7 @@ export default function SyncBurst({ split, received }) {
   return <>
     <div className="packet-meter" aria-live="polite">
       <div><span>Latest packet</span><strong>{latest ? sizeKB(packetBytes(latest)) : '—'}</strong></div>
-      <div><span>Packet budget</span><strong>118 KB</strong></div>
+      <div><span>UTF-8 limit</span><strong>&lt; 120 KB</strong></div>
       <div><span>Example video call</span><strong>20 MB</strong></div>
     </div>
     {split && <AnimatePresence>

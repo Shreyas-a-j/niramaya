@@ -37,7 +37,7 @@
   "storage": "Local storage unavailable.",
   "online": "Online",
   "offline": "Offline",
-  "simulate": "Simulate offline",
+  "simulate": "Uploads paused",
   "risk": "Triage preview",
   "none": "No rule triggered",
   "GREEN": "GREEN",
@@ -74,5 +74,7 @@
   "prolonged_fever": "Fever for more than 3 days",
   "low_oxygen": "SpO₂ below 92%",
   "fast_pulse": "Pulse above 120/min",
-  "child_lethargy": "Lethargy in young child"
+  "child_lethargy": "Lethargy in young child",
+  "safety": "Illustrative scores · Synthetic data only · GREEN is not clinical clearance.",
+  "privacy": "Synthetic scenarios only. Free-text notes stay in memory; only structured measurements and a generated summary are saved."
 }

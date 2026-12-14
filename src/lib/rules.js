@@ -8,7 +8,11 @@ export const symptomCodes = [
 const red = [100, 'RED']
 const amber = [10, 'AMBER']
 
-export function scoreTriage({ patient = {}, symptoms = [], vitals = {}, durationHours } = {}) {
+export function scoreTriage(input = {}) {
+  const patient = input?.patient ?? {}
+  const vitals = input?.vitals ?? {}
+  const symptoms = Array.isArray(input?.symptoms) ? input.symptoms : []
+  const durationHours = input?.durationHours
   const { ageMonths, pregnant } = patient
   const { bpSystolicMmHg, bpDiastolicMmHg, temperatureC, spo2Percent, pulseBpm, respiratoryRateBpm } = vitals
   const has = code => symptoms.includes(code)

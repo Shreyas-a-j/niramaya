@@ -90,6 +90,7 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
       <textarea id="transcript" value={transcript} maxLength={4000} rows={3}
         onChange={event => setTranscript(event.target.value, 'typed')}
         disabled={listening || sampleActive} placeholder={t('voiceHint')} />
+      <p className="privacy-note">{t('privacy')}</p>
       {error && <p role="status" className="warning">{t('speechError')}</p>}
       <div className="action-row">
         <button type="button" className="button button-primary" onClick={record} disabled={sampleActive}>

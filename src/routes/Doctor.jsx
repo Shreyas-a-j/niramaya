@@ -3,12 +3,14 @@ import CaseDetail from '../components/CaseDetail.jsx'
 import CaseList from '../components/CaseList.jsx'
 import Constellation from '../components/Constellation.jsx'
 import SyncBurst from '../components/SyncBurst.jsx'
+import SafetyNotice from '../components/SafetyNotice.jsx'
 import { subscribeCases } from '../lib/supabase.js'
 
 const priority = { RED: 0, AMBER: 1, GREEN: 2 }
 const statusNames = {
   loading: 'Connecting', live: 'Live · Supabase', local: 'Same-browser demo',
-  refreshing: 'Polling · Supabase', error: 'Connection interrupted', config: 'Supabase configuration incomplete'
+  refreshing: 'Polling · Supabase', error: 'Connection interrupted — retrying', config: 'Supabase configuration incomplete',
+  invalid: 'Invalid demo rows skipped'
 }
 
 export default function Doctor({ split = false }) {
@@ -45,6 +47,12 @@ export default function Doctor({ split = false }) {
         <span className="status-dot" />{statusNames[status]}
       </span>
     </header>
+    <SafetyNotice />
+    {['error', 'config', 'invalid'].includes(status) && <p className="dashboard-error" role="status">
+      {status === 'config' ? 'Set both public Supabase variables, or remove both to use local IndexedDB mode.' :
+        status === 'invalid' ? 'Some records were rejected. Valid synthetic cases remain available.' :
+          'Supabase or local storage is unavailable. Saved packets remain on this device; connection retries automatically.'}
+    </p>}
     <div className="metric-grid">
       {Object.keys(priority).map(level => <div key={level} className={`surface metric level-${level}`}>
         <span><span className="status-dot" />{level}</span>
