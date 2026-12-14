@@ -24,10 +24,10 @@ begin
   if to_regclass('public.patients') is not null and to_regclass('public.cases') is null then
     alter table public.patients rename to cases;
   end if;
-  if to_regclass('public.patients_pkey') is not null then
+  if to_regclass('public.patients_pkey') is not null and to_regclass('public.cases_pkey') is null then
     alter index public.patients_pkey rename to cases_pkey;
   end if;
-  if to_regclass('public.patients_level_score_idx') is not null then
+  if to_regclass('public.patients_level_score_idx') is not null and to_regclass('public.cases_level_score_idx') is null then
     alter index public.patients_level_score_idx rename to cases_level_score_idx;
   end if;
 end
