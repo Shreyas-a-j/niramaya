@@ -22,7 +22,7 @@ $$;
 do $$
 begin
   if to_regclass('public.patients') is not null and to_regclass('public.cases') is null then
-    alter table public.patients rename to public.cases;
+    alter table public.patients rename to cases;
   end if;
   if to_regclass('public.patients_pkey') is not null then
     alter index public.patients_pkey rename to cases_pkey;
