@@ -1,16 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
+import { ruleEvidence } from '../lib/rule-evidence.js'
 import SafetyNotice from './SafetyNotice.jsx'
 
-function evidence(reason, fields = {}) {
-  const { vitals: v = {}, patient: p = {}, durationHours } = fields
-  if (reason === 'maternal_bp') return `${v.bpSystolicMmHg ?? '—'}/${v.bpDiastolicMmHg ?? '—'} mmHg · ≥140 / ≥90`
-  if (reason === 'low_oxygen') return `${v.spo2Percent}% · <92%`
-  if (reason === 'high_fever' || reason === 'young_infant_fever') return v.temperatureC == null ? '' : `${v.temperatureC} °C`
-  if (reason === 'fast_pulse') return `${v.pulseBpm}/min · >120`
-  if (reason === 'prolonged_fever') return `${durationHours} h · >72 h`
-  if (reason === 'child_breathing' && v.respiratoryRateBpm != null) return `${v.respiratoryRateBpm}/min · ≥${p.ageMonths < 2 ? 60 : p.ageMonths < 12 ? 50 : 40}`
-  return ''
-}
 
 export default function RiskRing({ result, t, started, fields }) {
   const reduced = useReducedMotion()
@@ -29,7 +20,7 @@ export default function RiskRing({ result, t, started, fields }) {
     </section>
     {started && <ul className="risk-reasons" aria-label={t('rulesTriggered')}>
       {result.reasons.length ? result.reasons.map(reason => <li key={reason} data-rule={reason}>
-        <span className="status-dot"/><span>{t(reason)}<small>{evidence(reason, fields)}</small></span>
+        <span className="status-dot"/><span>{t(reason)}<small>{ruleEvidence(reason, fields)}</small></span>
       </li>) : <li className="muted">{t('none')}</li>}
     </ul>}
     <SafetyNotice t={t} compact />
