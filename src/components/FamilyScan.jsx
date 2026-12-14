@@ -104,7 +104,8 @@ export default function FamilyScan({ t, active, onChangePatient, onStartVisit, o
       setCamState(error?.name === 'NotAllowedError' ? 'cameraDenied' : error?.name === 'NotFoundError' ? 'noCamera' : 'cameraError')
     }
   }
-  const selectedPatient = result?.members.find(member => member.id === selected)
+  const displayedMembers = result?.scanned?.length === 1 ? result.scanned : result?.members ?? []
+  const selectedPatient = displayedMembers.find(member => member.id === selected) ?? displayedMembers[0]
   const rows = selectedPatient ? result?.cases?.[selectedPatient.id] ?? [] : []
   return <section className="surface scan-panel" aria-label={t('scanCard')}>
     <div className="section-head"><h2>{t('scanCard')}</h2>{active && <span className="badge-live">{t('patientLoaded')}</span>}</div>
@@ -131,14 +132,14 @@ export default function FamilyScan({ t, active, onChangePatient, onStartVisit, o
     </>}
     {result && !active && <div className="scan-result">
       <p className="small muted">{t('household')} <b>{result.household.code}</b> · {result.household.village}</p>
-      <div className="chip-row" role="list">{result.members.map(member => {
+      {displayedMembers.length > 1 && <div className="chip-row" role="list">{displayedMembers.map(member => {
         const last = (result.cases?.[member.id] ?? [])[0]
         return <button type="button" role="listitem" key={member.id} className={`member-chip${selected === member.id ? ' is-selected' : ''}`} onClick={() => setSelected(member.id)} aria-pressed={selected === member.id}>
           <b>{member.memberCode}</b><span>{member.label || t('noLabel')}</span>
           <small>{member.ageYears} · {t(member.sex)}</small>
           {last && <span className={`case-level level-${last.level}`}><span className="status-dot" />{t(last.level)}</span>}
         </button>
-      })}</div>
+      })}</div>}
       {selectedPatient && <div className="member-detail">
         <div><strong>{selectedPatient.label || selectedPatient.memberCode}</strong><span className="muted small"> · {selectedPatient.memberCode} · {selectedPatient.ageYears} · {t(selectedPatient.sex)}</span></div>
         <h3>{t('pastCases')}</h3>
