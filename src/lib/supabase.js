@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import { db } from './db.js'
 import { seedRecords } from './seed-data.js'
 import { assertPacketSize, readRecord, uploadPacket } from './record.js'
+import { readReviewEvent } from './review-model.js'
 import { saveLocalPacket } from './sync-engine.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -136,4 +137,48 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     window.removeEventListener('online', refresh)
     void client.removeChannel(channel)
   }
+}
+
+export async function uploadReview(event) {
+  const clean = readReviewEvent(event)
+  if (!clean) throw new Error('Invalid review action.')
+  if (invalidConfig) throw new Error('Check the Supabase environment variables.')
+  if (!client) return
+  const { error } = await client.from('case_reviews').upsert(clean, { onConflict: 'id', ignoreDuplicates: true })
+    .abortSignal(AbortSignal.timeout(12000))
+  if (error) throw error
+}
+
+export function startReviewUpdates() {
+  if (!client) return () => {}
+  let closed = false, loading = false
+  const store = rows => db.reviewEvents.bulkPut(rows.map(readReviewEvent).filter(Boolean).map(event => ({ ...event, destination: queueDestination })))
+  async function refresh() {
+    if (closed || loading) return
+    loading = true
+    try {
+      const rows = []
+      let cursor
+      while (!closed) {
+        let query = client.from('case_reviews').select('*').order('id').limit(200)
+        if (cursor) query = query.gt('id', cursor)
+        const { data, error } = await query.abortSignal(AbortSignal.timeout(12000))
+        if (error || !Array.isArray(data)) return
+        if (!data.length) break
+        const next = data.at(-1)?.id
+        if (typeof next !== 'string' || next === cursor) return
+        rows.push(...data); cursor = next
+      }
+      if (!closed) await store(rows)
+    } catch { /* Local review actions remain durable until the connection returns. */ }
+    finally { loading = false }
+  }
+  const channel = client.channel(`reviews-${crypto.randomUUID()}`)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'case_reviews' }, ({ new: event }) => {
+      if (!closed && readReviewEvent(event)) void store([event]).catch(() => {})
+    }).subscribe(status => { if (!closed && ['SUBSCRIBED', 'CHANNEL_ERROR', 'TIMED_OUT'].includes(status)) void refresh() })
+  void refresh()
+  const timer = setInterval(refresh, 15000)
+  window.addEventListener('online', refresh)
+  return () => { closed = true; clearInterval(timer); window.removeEventListener('online', refresh); void client.removeChannel(channel) }
 }

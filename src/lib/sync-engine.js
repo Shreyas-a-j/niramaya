@@ -14,9 +14,9 @@ export async function drainQueue({ database, send, isOnline, now = Date.now, onS
     if ((item.destination ?? 'local') !== destination) continue
     if (!isOnline()) break
     try {
-      await send(item.record)
+      await send(item.record, item)
       await database.queue.delete(item.id)
-      onSynced(item.record)
+      onSynced(item.record, item)
     } catch {
       const attempts = item.attempts + 1
       await database.queue.update(item.id, { attempts, nextAttemptAt: now() + retryDelay(attempts) })

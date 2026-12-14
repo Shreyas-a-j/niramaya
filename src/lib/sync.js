@@ -1,5 +1,5 @@
 import { db } from './db.js'
-import { upload, queueDestination } from './supabase.js'
+import { upload, uploadReview, startReviewUpdates, queueDestination } from './supabase.js'
 import { drainQueue } from './sync-engine.js'
 
 export const syncEvents = new EventTarget()
@@ -21,8 +21,9 @@ export function setSimulatedOffline(value) {
 export async function flushQueue() {
   if (running || !canSync()) return
   running = true
-  const drain = () => drainQueue({ database: db, send: upload, isOnline: canSync, destination: queueDestination,
-    onSynced: record => {
+  const drain = () => drainQueue({ database: db, send: (record, item) => item.kind === 'review' ? uploadReview(record) : upload(record), isOnline: canSync, destination: queueDestination,
+    onSynced: (record, item) => {
+      if (item.kind === 'review') return
       syncEvents.dispatchEvent(new CustomEvent('synced', { detail: record }))
       channel?.postMessage({ record, destination: queueDestination })
     } })
@@ -42,6 +43,7 @@ export async function flushQueue() {
 }
 
 export function startSync() {
+  const stopReviewUpdates = startReviewUpdates()
   if ('BroadcastChannel' in window) {
     channel = new BroadcastChannel('niramaya-sync')
     channel.onmessage = ({ data }) => {
@@ -60,6 +62,7 @@ export function startSync() {
   const timer = setInterval(flushQueue, 1000)
   void flushQueue()
   return () => {
+    stopReviewUpdates()
     channel?.close(); channel = undefined
     clearInterval(timer)
     window.removeEventListener('online', flushQueue)

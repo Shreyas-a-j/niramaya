@@ -18,9 +18,19 @@ db.version(2).stores({ queue: 'id,nextAttemptAt', demoPatients: 'id,synced_at' }
 db.version(3).stores({ cloudPatients: '[project+id],project' })
 db.version(4).stores({ queue: 'id,nextAttemptAt,destination' }).upgrade(tx => tx.table('queue').toCollection().modify(item => { item.destination ??= 'local' }))
 
-export const watchQueue = (callback, destination = 'local') => liveQuery(() => db.queue.where('destination').equals(destination).toArray()).subscribe(callback)
+db.version(5).stores({ reviewEvents: '[destination+id],destination,case_id', submitted: '[destination+id],destination' }).upgrade(async tx => {
+  const queued = await tx.table('queue').toArray()
+  await tx.table('submitted').bulkPut(queued.filter(item => item.kind !== 'review').map(({ record, destination }) => ({
+    id: record.id, destination, created_at: record.created_at, level: record.level
+  })))
+})
+
+export const watchQueue = (callback, destination = 'local') => liveQuery(() => db.queue.where('destination').equals(destination).filter(item => item.kind !== 'review').toArray()).subscribe(callback)
 
 export function enqueue(record, destination = 'local') {
   assertPacketSize(record)
-  return db.queue.add({ id: record.id, record, destination, attempts: 0, nextAttemptAt: 0 })
+  return db.transaction('rw', db.queue, db.submitted, async () => {
+    await db.queue.add({ id: record.id, record, destination, attempts: 0, nextAttemptAt: 0 })
+    await db.submitted.put({ id: record.id, destination, created_at: record.created_at, level: record.level })
+  })
 }
