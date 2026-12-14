@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
-import { seedRecords } from '../src/lib/seed-data.js'
+import { demoSeed } from '../src/lib/demo-seed.js'
+import { householdPacket, patientPacket } from '../src/lib/household-model.js'
+import { uploadPacket } from '../src/lib/record.js'
 
 const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY } = process.env
 let keyRole
@@ -14,13 +16,21 @@ if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
   const client = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false }
   })
-  const records = seedRecords()
-  const packets = records.map(({ synced_at, ...record }) => record)
-  const { error } = await client.from('patients').upsert(packets, { onConflict: 'id', ignoreDuplicates: true })
-  if (error) {
-    console.error(error.message)
-    process.exitCode = 1
-  } else {
-    console.log(`Submitted ${packets.length} synthetic cases. Existing seed IDs were preserved.`)
+  const { households, patients, cases } = demoSeed()
+  const steps = [
+    ['households', households.map(householdPacket)],
+    ['patients', patients.map(patientPacket)],
+    ['cases', cases.map(uploadPacket)]
+  ]
+  for (const [table, rows] of steps) {
+    const { error } = await client.from(table).upsert(rows, { onConflict: 'id', ignoreDuplicates: true })
+    if (error) {
+      console.error(`${table}: ${error.message}`)
+      process.exitCode = 1
+      break
+    }
+  }
+  if (!process.exitCode) {
+    console.log(`Submitted ${households.length} households, ${patients.length} patients and ${cases.length} synthetic cases. Existing seed IDs were preserved.`)
   }
 }

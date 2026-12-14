@@ -21,6 +21,24 @@ test('v1 migration strips legacy free text and removes invalid rows atomically',
   assert.equal(await db.demoPatients.count(), 1)
   assert.ok(!JSON.stringify(await db.demoPatients.toArray()).includes('SENTINEL'))
   assert.ok(!JSON.stringify(await db.queue.toArray()).includes('SENTINEL'))
+  const [migrated] = await db.demoPatients.toArray()
+  assert.ok(migrated.patient_id)
+  assert.equal(migrated.patient_ref.household_code, 'UNL-INK')
+  assert.equal((await db.households.get(migrated.household_id)).village, 'Unlinked')
+  assert.equal((await db.patients.get(migrated.patient_id)).label, 'Unlinked')
+})
+
+test('household, patient and case packets drain in reference order', async () => {
+  await db.queue.clear()
+  const householdId = crypto.randomUUID(), patientId = crypto.randomUUID(), caseId = crypto.randomUUID()
+  await db.queue.bulkAdd([
+    { id: caseId, record: { id: caseId }, kind: 'case', priority: 2, destination: 'local', attempts: 0, nextAttemptAt: 0 },
+    { id: patientId, record: { id: patientId }, kind: 'patient', priority: 1, destination: 'local', attempts: 0, nextAttemptAt: 0 },
+    { id: householdId, record: { id: householdId }, kind: 'household', priority: 0, destination: 'local', attempts: 0, nextAttemptAt: 0 }
+  ])
+  const order = []
+  await drainQueue({ database: db, isOnline: () => true, send: async (record, item) => { order.push(item.kind) } })
+  assert.deepEqual(order, ['household', 'patient', 'case'])
 })
 
 test('Dexie commit precedes send; failed response persists, retries once per ID, and preserves original sync time', async () => {

@@ -1,10 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { liveQuery } from 'dexie'
 import { db } from './db.js'
-import { seedRecords } from './seed-data.js'
+import { ensureDemoSeed } from './demo-seed.js'
+import { householdPacket, patientPacket, readHousehold, readPatient } from './household-model.js'
 import { assertPacketSize, readRecord, uploadPacket } from './record.js'
 import { readReviewEvent } from './review-model.js'
-import { saveLocalPacket } from './sync-engine.js'
+import { saveLocalPacket, saveLocalRegistry } from './sync-engine.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim()
@@ -33,7 +34,31 @@ export async function upload(record) {
     await saveLocalPacket(db, packet)
     return
   }
-  const { error } = await client.from('patients').upsert(packet, {
+  const { error } = await client.from('cases').upsert(packet, {
+    onConflict: 'id', ignoreDuplicates: true
+  }).abortSignal(AbortSignal.timeout(12000))
+  if (error) throw error
+}
+
+export async function uploadHousehold(packet) {
+  const clean = readHousehold(packet)
+  if (!clean) throw new Error('Invalid household record.')
+  if (invalidConfig) throw new Error('Check the Supabase environment variables.')
+  const wire = householdPacket(clean)
+  if (!client) { await saveLocalRegistry(db, 'household', wire); return }
+  const { error } = await client.from('households').upsert(wire, {
+    onConflict: 'id', ignoreDuplicates: true
+  }).abortSignal(AbortSignal.timeout(12000))
+  if (error) throw error
+}
+
+export async function uploadPatient(packet) {
+  const clean = readPatient(packet)
+  if (!clean) throw new Error('Invalid patient record.')
+  if (invalidConfig) throw new Error('Check the Supabase environment variables.')
+  const wire = patientPacket(clean)
+  if (!client) { await saveLocalRegistry(db, 'patient', wire); return }
+  const { error } = await client.from('patients').upsert(wire, {
     onConflict: 'id', ignoreDuplicates: true
   }).abortSignal(AbortSignal.timeout(12000))
   if (error) throw error
@@ -48,12 +73,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     let closed = false
     let subscription
     let seenRows
-    const seed = db.transaction('rw', db.demoPatients, async () => {
-      const seedId = '63a9c100-d838-4de5-8abb-000000000001'
-      if (!(await db.demoPatients.get(seedId))) {
-        await db.demoPatients.bulkAdd(seedRecords().map(row => ({ ...row, synced_at: row.created_at })))
-      }
-    })
+    const seed = ensureDemoSeed(db)
     seed.then(() => {
       if (closed) return
       subscription = liveQuery(() => db.demoPatients.toArray()).subscribe({
@@ -85,7 +105,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
       const rows = []
       let cursor
       while (!closed) {
-        let query = client.from('patients').select('*').order('id').limit(200)
+        let query = client.from('cases').select('*').order('id').limit(200)
         if (cursor) query = query.gt('id', cursor)
         const { data, error } = await query.abortSignal(AbortSignal.timeout(12000))
         if (error) throw error
@@ -114,7 +134,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     }
   }
   const channel = client.channel(`patients-${crypto.randomUUID()}`)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'patients' }, ({ new: row }) => {
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'cases' }, ({ new: row }) => {
       const valid = readRecord(row)
       if (!closed && valid) {
         seenRows?.add(valid.id)
@@ -137,6 +157,44 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     window.removeEventListener('online', refresh)
     void client.removeChannel(channel)
   }
+}
+
+export function subscribeRegistry({ onSnapshot, onStatus = () => {} }) {
+  if (invalidConfig) { onStatus('config'); return () => {} }
+  if (!client) {
+    const subscription = liveQuery(async () => ({
+      households: (await db.households.toArray()).map(readHousehold).filter(Boolean),
+      patients: (await db.patients.toArray()).map(readPatient).filter(Boolean)
+    })).subscribe({ next: onSnapshot, error: () => onStatus('error') })
+    onStatus('local')
+    return () => subscription.unsubscribe()
+  }
+  let closed = false
+  async function refresh() {
+    try {
+      const [households, patients] = await Promise.all([
+        client.from('households').select('*').abortSignal(AbortSignal.timeout(12000)),
+        client.from('patients').select('*').abortSignal(AbortSignal.timeout(12000))
+      ])
+      if (closed) return
+      if (households.error || patients.error || !Array.isArray(households.data) || !Array.isArray(patients.data)) throw new Error('Registry unavailable')
+      const cleanHouseholds = households.data.map(readHousehold).filter(Boolean)
+      const cleanPatients = patients.data.map(readPatient).filter(Boolean)
+      await db.transaction('rw', db.households, db.patients, async () => {
+        if (cleanHouseholds.length) await db.households.bulkPut(cleanHouseholds)
+        for (const patient of cleanPatients) {
+          const existing = await db.patients.get(patient.id)
+          await db.patients.put({ ...patient, label: existing?.label ?? '' })
+        }
+      }).catch(() => {})
+      onSnapshot({ households: cleanHouseholds, patients: cleanPatients })
+      onStatus('live')
+    } catch { if (!closed) onStatus('error') }
+  }
+  void refresh()
+  const timer = setInterval(refresh, 15000)
+  window.addEventListener('online', refresh)
+  return () => { closed = true; clearInterval(timer); window.removeEventListener('online', refresh) }
 }
 
 export async function uploadReview(event) {

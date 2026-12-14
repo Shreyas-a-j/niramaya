@@ -34,6 +34,24 @@ test('wire bytes exclude sync metadata and count multibyte UTF-8', () => {
   assert.throws(() => assertPacketSize({ text: 'ಆ'.repeat(40000) }), /120 KB/)
 })
 
+test('patient packets carry code, age and sex but never the label, and stay under 120 KB', () => {
+  const fields = emptyFields(); fields.symptoms = ['fever']; fields.vitals.temperatureC = 39.1
+  const patient = {
+    id: 'a1111111-1111-4111-8111-111111111111', householdId: '11111111-1111-4111-8111-111111111111',
+    householdCode: 'K7-4F2', memberCode: 'M1', ageYears: 34, sex: 'female', village: 'Kolar', label: 'DEVICE_LABEL'
+  }
+  const row = makeRecord(fields, { transcript: 'Synthetic case.' }, { patient })
+  assert.equal(row.patient_id, patient.id)
+  assert.equal(row.patient_ref.household_code, 'K7-4F2')
+  assert.equal(row.patient_ref.village, 'Kolar')
+  assert.ok(!JSON.stringify(row).includes('DEVICE_LABEL'))
+  assert.equal(row.fhir.entry[0].resource.identifier[0].value, 'K7-4F2-M1')
+  assert.equal(row.fhir.entry[0].resource.gender, 'female')
+  assert.ok(!JSON.stringify(row.fhir).includes('name'))
+  assert.ok(packetBytes(row) < 120000)
+  assert.deepEqual(readRecord(row).patient_ref, row.patient_ref)
+})
+
 test('FHIR IDs remain stable across validation, polling, and sanitization', () => {
   const fields = emptyFields(); fields.vitals.pulseBpm = 82; fields.symptoms = ['cough']
   const record = makeRecord(fields, {})

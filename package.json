@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run qr && vite build",
     "preview": "vite preview",
     "test": "node --test",
+    "qr": "node scripts/qr.mjs",
     "seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.mjs",
     "check:cloud": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/check-cloud.mjs"
   },
@@ -19,6 +20,8 @@
     "d3-force": "3.0.0",
     "dexie": "4.2.1",
     "framer-motion": "12.34.0",
+    "jsqr": "1.4.0",
+    "qrcode": "1.5.4",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },

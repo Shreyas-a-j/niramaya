@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niramaya demo cards</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14mm; background: #fff; color: #111; font: 15px/1.4 system-ui, sans-serif; }
+  header { margin-bottom: 8mm; }
+  h1 { margin: 0 0 3mm; font-size: 24px; }
+  .note { color: #444; max-width: 180mm; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  .card { border: 1px solid #ddd; border-radius: 4mm; padding: 6mm; break-inside: avoid; text-align: center; }
+  .card h2 { margin: 0 0 2mm; font-size: 18px; }
+  .card p { margin: 0 0 4mm; color: #444; font-size: 13px; }
+  .card img { width: 100%; max-width: 82mm; height: auto; image-rendering: pixelated; }
+  .code { margin-top: 3mm; font: 11px/1.35 ui-monospace, monospace; color: #333; overflow-wrap: anywhere; }
+  @page { size: A4; margin: 10mm; }
+  @media print { body { padding: 0; } .card { border-color: #bbb; } }
+</style></head>
+<body>
+<header><h1>Niramaya · demo QR set</h1>
+<p class="note">Synthetic data only. QR 1 is scanned with the phone camera while online. QR 2–4 are scanned inside <b>/asha → Scan family card</b>. The QR payload contains no names and no medical details. Labels shown below are demo-only and stay on the ASHA device.</p></header>
+<div class="grid"><section class="card"><h2>QR 1 · Open the app</h2><p>Scan with the phone camera while online · http://localhost:4173/asha</p><img src="qr1-open-app.png" alt="QR 1 · Open the app"><div class="code">http://localhost:4173/asha</div></section><section class="card"><h2>QR 2 · Household A · M1</h2><p>K7-4F2 · M1 · age 34 · female</p><img src="qr2-householdA-m1.png" alt="QR 2 · Household A · M1"><div class="code">niramaya:v1|K7-4F2|M1:34:female|74CA</div></section><section class="card"><h2>QR 3 · Household A · M2</h2><p>K7-4F2 · M2 · age 4 · male</p><img src="qr3-householdA-m2.png" alt="QR 3 · Household A · M2"><div class="code">niramaya:v1|K7-4F2|M2:4:male|E22E</div></section><section class="card"><h2>QR 4 · Household B · M1</h2><p>R2-9QD · M1 · age 27 · female</p><img src="qr4-householdB-m1.png" alt="QR 4 · Household B · M1"><div class="code">niramaya:v1|R2-9QD|M1:27:female|5DF8</div></section></div>
+</body></html>

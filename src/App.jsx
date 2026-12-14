@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
 import Asha from './routes/Asha.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { db } from './lib/db.js'
+import { ensureDemoSeed } from './lib/demo-seed.js'
 import { startSync } from './lib/sync.js'
 
 const routes = {
@@ -15,7 +17,11 @@ const Screen = routes[path] ?? routes['/asha']
 const workerView = path === '/asha'
 
 export default function App() {
-  useEffect(startSync, [])
+  useEffect(() => {
+    const stop = startSync()
+    void ensureDemoSeed(db)
+    return stop
+  }, [])
   return <MotionConfig reducedMotion="user">
     <header className="shell-header">
       <a href={`/asha${localQuery}`} className="brand" aria-label="Niramaya home"><img src="/icons/icon-192.png" width="35" height="35" alt="" /><span>Niramaya</span></a>

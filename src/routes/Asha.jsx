@@ -5,12 +5,15 @@ import PhotoCheck from '../components/PhotoCheck.jsx'
 import RiskRing from '../components/RiskRing.jsx'
 import SentCases from '../components/SentCases.jsx'
 import QueueStack from '../components/QueueStack.jsx'
+import FamilyScan from '../components/FamilyScan.jsx'
+import ReadyBadge from '../components/ReadyBadge.jsx'
 import { queueDestination } from '../lib/supabase.js'
 import { extract, samples } from '../lib/extract.js'
 import { translate } from '../lib/i18n.js'
 import { scoreTriage } from '../lib/rules.js'
 import { emptyFields, makeRecord } from '../lib/record.js'
-import { enqueue, watchQueue } from '../lib/db.js'
+import { db, enqueue, watchQueue } from '../lib/db.js'
+import { followUpFor, saveVisit } from '../lib/registry.js'
 import { canSync, flushQueue, isSimulatedOffline, setSimulatedOffline, syncEvents } from '../lib/sync.js'
 
 export default function Asha({ stageRef }) {
@@ -24,6 +27,9 @@ export default function Asha({ stageRef }) {
   const [queue, setQueue] = useState([])
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [active, setActive] = useState(null)
+  const [followUp, setFollowUp] = useState(null)
+  const [followUpChoice, setFollowUpChoice] = useState(false)
   const wordTimer = useRef()
   const savingNow = useRef(false)
   const t = translate(locale)
@@ -71,6 +77,21 @@ export default function Asha({ stageRef }) {
     wordTimer.current = setTimeout(() => setWords([]), 1000)
   }
 
+  async function startVisit(patient, household) {
+    setActive({ patient, household })
+    setFields(previous => ({ ...previous, patient: { ...previous.patient, ageMonths: patient.ageYears * 12 } }))
+    setFollowUp(await followUpFor(db, patient.id))
+    setFollowUpChoice(false)
+    setMessage('')
+  }
+
+  function changePatient() {
+    setActive(null)
+    setFollowUp(null)
+    setFollowUpChoice(false)
+    setFields(previous => ({ ...previous, patient: { ...previous.patient, ageMonths: null } }))
+  }
+
   async function save(event) {
     event.preventDefault()
     if (!hasFields) { setMessage('empty'); return }
@@ -78,12 +99,21 @@ export default function Asha({ stageRef }) {
     savingNow.current = true
     setSaving(true)
     try {
-      const record = makeRecord(fields, { ...input, transcript: input.transcript.trim(), locale })
-      await enqueue(record, queueDestination)
+      const intake = { ...input, transcript: input.transcript.trim() }
+      const record = active
+        ? await saveVisit({
+          fields, intake, patient: active.patient, household: active.household,
+          followUpOf: followUpChoice ? followUp?.id : null, locale, destination: queueDestination
+        })
+        : makeRecord(fields, { ...intake, locale })
+      if (!active) await enqueue(record, queueDestination)
       setMessage('saved')
       setInput({ transcript: '', source: 'typed' })
       setFields(emptyFields())
       setReviewed(false)
+      setActive(null)
+      setFollowUp(null)
+      setFollowUpChoice(false)
       void flushQueue()
       return record
     } catch { setMessage('saveError') }
@@ -95,7 +125,10 @@ export default function Asha({ stageRef }) {
       apply(samples[locale][index], 'sample', document.querySelector('.voice-signal')?.getBoundingClientRect())
     },
     save: () => save({ preventDefault() {} }),
-    clear() { setInput({ transcript: '', source: 'typed' }); setFields(emptyFields()); setMessage(''); setReviewed(false) }
+    clear() {
+      setInput({ transcript: '', source: 'typed' }); setFields(emptyFields()); setMessage(''); setReviewed(false)
+      setActive(null); setFollowUp(null); setFollowUpChoice(false)
+    }
   }))
 
   return <article className="asha" lang={locale}>
@@ -108,12 +141,22 @@ export default function Asha({ stageRef }) {
       </div>
       <p className="muted">{t('caption')}</p>
       <div className="connection-row">
+        <ReadyBadge t={t} />
         <span className={`signal ${connected ? 'level-GREEN' : 'level-AMBER'}`}><span className="status-dot" />{t(connected ? 'online' : 'offline')}</span>
         <label className="switch-label"><input type="checkbox" role="switch" checked={offline} onChange={event => {
           setOffline(event.target.checked); setSimulatedOffline(event.target.checked)
         }} />{t('simulate')}</label>
       </div>
     </header>
+    <FamilyScan t={t} active={active} onChangePatient={changePatient} onStartVisit={startVisit} />
+    {active && followUp && <section className="surface follow-up-prompt" aria-label={t('followUpAsk')}>
+      <p><b>{t('followUpAsk')}</b> <span>{t(followUp.level)} · {new Date(followUp.created_at).toLocaleDateString()} · {t(followUp.payload.triage.reasons[0] ?? followUp.payload.symptoms[0] ?? 'none')}</span></p>
+      <div className="chip-row">
+        <button type="button" className="button" aria-pressed={followUpChoice} onClick={() => setFollowUpChoice(true)}>{t('followUpYes')}</button>
+        <button type="button" className="button" aria-pressed={!followUpChoice} onClick={() => setFollowUpChoice(false)}>{t('followUpNo')}</button>
+      </div>
+      {followUpChoice && <p className="small muted">{t('previousLevel')}: {t(followUp.level)} · {Object.entries(followUp.payload.vitals).filter(([, value]) => value != null).slice(0, 4).map(([name, value]) => `${t(name)} ${value}`).join(' · ') || t('none')}</p>}
+    </section>}
     <QueueStack queue={queue} t={t} /><SentCases queue={queue} t={t} />
     <form className="intake-form" onSubmit={save}>
       <VoiceIntake key={locale} offline={!connected} locale={locale} t={t} transcript={input.transcript}

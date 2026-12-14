@@ -16,7 +16,10 @@ export default function CaseDetail({ row, onClose, review = reviewState(), onRev
   return <section className={`surface case-detail level-${row.level}`} aria-label="Case detail">
     <div className="section-head"><div><p className="eyebrow">Case summary</p><h2>{caseLabel(row)}</h2></div>
       <button type="button" className="button close" aria-label="Close case" onClick={onClose}>×</button></div>
-    <div className="detail-meta"><span className="case-level"><span className="status-dot"/>{row.level} priority</span><span>Submitted by ASHA</span></div>
+    <div className="detail-meta"><span className="case-level"><span className="status-dot"/>{row.level} priority</span>
+      {row.patient_ref && <span>{row.patient_ref.household_code} · {row.patient_ref.member_code} · {row.patient_ref.age_years} · {t(row.patient_ref.sex)}</span>}
+      {row.follow_up_of && <span className="case-level">Follow-up</span>}
+      <span>Submitted by ASHA</span></div>
     <SafetyNotice compact />
     <div className="case-summary-grid">
       <section className="reason-column" lang={payload.intake.locale}><h3>Why this priority</h3>

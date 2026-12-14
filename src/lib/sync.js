@@ -1,5 +1,5 @@
 import { db } from './db.js'
-import { upload, uploadReview, startReviewUpdates, queueDestination } from './supabase.js'
+import { upload, uploadHousehold, uploadPatient, uploadReview, startReviewUpdates, queueDestination } from './supabase.js'
 import { drainQueue } from './sync-engine.js'
 
 export const syncEvents = new EventTarget()
@@ -21,12 +21,14 @@ export function setSimulatedOffline(value) {
 export async function flushQueue() {
   if (running || !canSync()) return
   running = true
-  const drain = () => drainQueue({ database: db, send: (record, item) => item.kind === 'review' ? uploadReview(record) : upload(record), isOnline: canSync, destination: queueDestination,
-    onSynced: (record, item) => {
-      if (item.kind === 'review') return
-      syncEvents.dispatchEvent(new CustomEvent('synced', { detail: record }))
-      channel?.postMessage({ record, destination: queueDestination })
-    } })
+  const drain = () => drainQueue({ database: db, send: (record, item) => item.kind === 'review' ? uploadReview(record)
+    : item.kind === 'household' ? uploadHousehold(record)
+      : item.kind === 'patient' ? uploadPatient(record) : upload(record), isOnline: canSync, destination: queueDestination,
+  onSynced: (record, item) => {
+    if (item.kind === 'review') return
+    if (item.kind !== 'household' && item.kind !== 'patient') syncEvents.dispatchEvent(new CustomEvent('synced', { detail: record }))
+    channel?.postMessage({ record, destination: queueDestination })
+  } })
   try {
     if (navigator.locks) {
       await navigator.locks.request('niramaya-upload', { ifAvailable: true }, lock => {

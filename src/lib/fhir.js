@@ -12,9 +12,21 @@ const measurements = {
 const loinc = (code, display) => ({ coding: [{ system: 'http://loinc.org', code, display }] })
 const quantity = (value, unit, code) => ({ value, unit, system: 'http://unitsofmeasure.org', code })
 
-export function makeFhir(id, createdAt, vitals, uuid = () => globalThis.crypto.randomUUID(), symptoms = []) {
+export function makeFhir(id, createdAt, vitals, uuid = () => globalThis.crypto.randomUUID(), symptoms = [], patient) {
   const patientUrl = `urn:uuid:${id}`
-  const entry = [{ fullUrl: patientUrl, resource: { resourceType: 'Patient', id } }]
+  const resource = { resourceType: 'Patient', id }
+  if (patient?.householdCode && patient?.memberCode) {
+    resource.identifier = [{
+      system: 'urn:niramaya:household-member',
+      value: `${patient.householdCode}-${patient.memberCode}`
+    }]
+    if (Number.isInteger(patient.ageYears)) resource.extension = [{
+      url: 'http://niramaya.demo/StructureDefinition/age-years',
+      valueInteger: patient.ageYears
+    }]
+    if (['female', 'male', 'other'].includes(patient.sex)) resource.gender = patient.sex
+  }
+  const entry = [{ fullUrl: patientUrl, resource }]
   function observation(code, display, measurement, profile) {
     const observationId = uuid()
     entry.push({

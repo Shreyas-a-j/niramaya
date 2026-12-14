@@ -50,7 +50,7 @@ Doctor review events use the same commit-then-send path with their own UUIDs and
 
 ## Supabase setup
 
-1. In a disposable demo project, run [supabase/schema.sql](supabase/schema.sql) in the SQL editor. This creates `patients`, size/synthetic constraints, an index, read/insert policies and the realtime publication entry. Re-running the file is supported.
+1. In a disposable demo project, run [supabase/schema.sql](supabase/schema.sql) in the SQL editor. This creates `households`, `patients` and `cases` (renaming the old `patients` case table once), size/synthetic constraints, indexes, read/insert policies and realtime publication entries. Re-running the file is supported.
 2. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` to the project's API URL and `VITE_SUPABASE_ANON_KEY` to its public publishable (`sb_publishable_…`) or legacy anon key. Leave both blank for local mode. `.env.local` is ignored by Git; the example must stay blank. Secret/service-role keys are rejected by the build and CLI helpers.
 3. Run:
 

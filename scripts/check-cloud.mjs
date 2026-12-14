@@ -16,7 +16,7 @@ if (!url && !key) {
   } else {
     try {
       const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-      for (const table of ['patients', 'case_reviews']) {
+      for (const table of ['households', 'patients', 'cases', 'case_reviews']) {
         const { data, error } = await client.from(table).select('id').limit(1).abortSignal(AbortSignal.timeout(10000))
         if (error) throw { ...error, table }
         if (!Array.isArray(data)) throw new Error('The configured URL did not return a Supabase row response.')
@@ -24,7 +24,7 @@ if (!url && !key) {
       console.log('Supabase case and review read checks passed. Run npm run seed, then verify a cross-browser intake and doctor review.')
     } catch (error) {
       console.error(error.code === 'PGRST205'
-        ? `The ${error.table} table is missing. Run ${error.table === 'case_reviews' ? 'supabase/case-reviews.sql' : 'supabase/schema.sql'} in this project’s SQL editor, then retry npm run check:cloud.`
+        ? `The ${error.table} table is missing. Run supabase/schema.sql in this project’s SQL editor, then retry npm run check:cloud.`
         : `Supabase check failed: ${error.message}`)
       process.exitCode = 1
     }
