@@ -3,29 +3,19 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { samples } from '../lib/extract.js'
 import VoiceWaveform from './VoiceWaveform.jsx'
 
-export default function VoiceIntake({ locale, offline, t, transcript, setTranscript, apply, words }) {
+export default function VoiceIntake({ locale, t, transcript, setTranscript, apply, words }) {
   const recognizer = useRef(null)
-  const audio = useRef(null)
-  const [analyser, setAnalyser] = useState(null)
-  function releaseAudio() {
-    audio.current?.stream.getTracks().forEach(track => track.stop())
-    void audio.current?.context.close().catch(() => {})
-    audio.current = null
-    setAnalyser(null)
-  }
   const sampleIndex = useRef(0)
   const timer = useRef()
   const [listening, setListening] = useState(false)
   const [sampleActive, setSampleActive] = useState(false)
   const [activity, setActivity] = useState(0)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const reduced = useReducedMotion()
   const origin = useRef()
 
   useEffect(() => () => {
     clearTimeout(timer.current)
-    audio.current?.stream.getTracks().forEach(track => track.stop())
-    void audio.current?.context.close().catch(() => {})
     if (recognizer.current) {
       recognizer.current.onend = null
       recognizer.current.onresult = null
@@ -42,16 +32,17 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
   function record() {
     if (recognizer.current) { recognizer.current.stop(); return }
     const SpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
-    if (!SpeechRecognition) { setError(true); return }
+    if (!SpeechRecognition) { setError('unsupported'); return }
     const instance = new SpeechRecognition()
     recognizer.current = instance
-    if (offline && 'processLocally' in instance) instance.processLocally = true
+    if (!navigator.onLine && 'processLocally' in instance) instance.processLocally = true
     instance.lang = locale
     instance.interimResults = true
     instance.continuous = true
     let finalText = ''
+    let latestText = ''
     const finals = new Map()
-    setError(false)
+    setError('')
     setListening(true)
     instance.onresult = event => {
       let partial = ''
@@ -61,56 +52,37 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
         else partial += result[0].transcript
       }
       finalText = [...finals.values()].join(' ')
+      latestText = `${finalText} ${partial}`.trim()
       setActivity(event.results.length + partial.length)
-      setTranscript(`${finalText} ${partial}`.trim(), 'speech')
+      setTranscript(latestText, 'speech')
     }
-    instance.onerror = () => {
-      setError(true); setListening(false); releaseAudio()
+    instance.onerror = event => {
+      setError(event?.error || 'error'); setListening(false)
       if (recognizer.current === instance) recognizer.current = null
       try { instance.abort() } catch { /* Recognition already ended. */ }
     }
     instance.onend = () => {
       recognizer.current = null
       setListening(false)
-      releaseAudio()
-      if (finalText.trim()) {
-        setTranscript(finalText.trim(), 'speech')
-        fill(finalText.trim(), 'speech')
+      const spoken = finalText.trim() || latestText
+      if (spoken) {
+        setTranscript(spoken, 'speech')
+        fill(spoken, 'speech')
       }
     }
     try {
       instance.start()
-      // The analyser never records, persists, or uploads an audio buffer.
-      const AudioContext = window.AudioContext ?? window.webkitAudioContext
-      if (navigator.mediaDevices?.getUserMedia && AudioContext) {
-        void navigator.mediaDevices.getUserMedia({ audio: true }).then(async stream => {
-          if (recognizer.current !== instance) { stream.getTracks().forEach(track => track.stop()); return }
-          let context
-          try {
-            context = new AudioContext()
-            const node = context.createAnalyser(); node.fftSize = 256
-            context.createMediaStreamSource(stream).connect(node)
-            audio.current = { stream, context }
-            setAnalyser(node)
-            await context.resume()
-          } catch {
-            stream.getTracks().forEach(track => track.stop())
-            void context?.close().catch(() => {})
-          }
-        }).catch(() => { /* Typed input and recognition remain available without a visual analyser. */ })
-      }
     } catch {
       recognizer.current = null
       setListening(false)
-      setError(true)
-      releaseAudio()
+      setError('start-failed')
     }
   }
 
   function sample() {
     const options = samples[locale]
     const value = options[sampleIndex.current++ % options.length]
-    setError(false)
+    setError('')
     setTranscript(value, 'sample')
     setSampleActive(true)
     setActivity(value.length)
@@ -120,15 +92,15 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
   return (
     <section className="surface voice-panel">
       <div className="section-head"><h2>{t('voice')}</h2><span aria-live="polite">{listening ? t('listening') : ''}</span></div>
-      <div className="voice-signal" ref={origin}><VoiceWaveform active={listening || sampleActive} activity={activity} analyser={analyser} /></div>
+      <div className="voice-signal" ref={origin}><VoiceWaveform active={listening || sampleActive} activity={activity} /></div>
       <label className="sr-only" htmlFor="transcript">{t('voice')}</label>
       <textarea id="transcript" autoComplete="off" value={transcript} maxLength={4000} rows={3}
         onChange={event => setTranscript(event.target.value, 'typed')}
         disabled={listening || sampleActive} placeholder={t('voiceHint')} />
       <p className="privacy-note">{t('privacy')}</p>
-      {error && <p role="status" className="warning">{t('speechError')}</p>}
+      {error && <p role="status" className="warning">{t('speechError')} ({error})</p>}
       <div className="action-row">
-        <button type="button" className="button button-primary" onClick={() => { try { record() } catch { recognizer.current = null; setListening(false); setError(true); releaseAudio() } }} disabled={sampleActive}>
+        <button type="button" className="button button-primary" onClick={() => { try { record() } catch { recognizer.current = null; setListening(false); setError('error') } }} disabled={sampleActive}>
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
           </svg>
