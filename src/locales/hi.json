@@ -79,5 +79,18 @@
   "privacy": "केवल कृत्रिम उदाहरण। लिखे नोट मेमोरी में रहते हैं; केवल माप और उनसे बना सार सहेजा जाता है।",
   "riskIdle": "जानकारी की प्रतीक्षा",
   "riskHint": "लक्षण या माप जोड़ें",
-  "rulesTriggered": "नियम सक्रिय"
+  "rulesTriggered": "नियम सक्रिय",
+  "sentCases": "भेजे गए केस",
+  "sentCasesHint": "डॉक्टर की समीक्षा और अगला कदम देखें।",
+  "review_awaiting": "समीक्षा की प्रतीक्षा",
+  "review_accepted": "स्वीकार किया गया",
+  "review_completed": "समीक्षा पूरी",
+  "reviewPending": "अपडेट इस डिवाइस पर सुरक्षित है; सिंक की प्रतीक्षा है।",
+  "outcome_reviewed": "समीक्षा पूरी",
+  "outcome_follow_up": "फॉलो-अप आवश्यक",
+  "outcome_referred": "रेफ़र किया गया",
+  "note_reviewed": "लक्षण और माप की समीक्षा हुई।",
+  "note_information_requested": "आशा से अतिरिक्त जानकारी माँगी गई है।",
+  "note_follow_up_requested": "फॉलो-अप का अनुरोध किया गया।",
+  "note_referral_recorded": "आगे की जाँच के लिए रेफ़रल दर्ज है।"
 }

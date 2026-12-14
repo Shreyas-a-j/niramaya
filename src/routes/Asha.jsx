@@ -3,6 +3,7 @@ import VoiceIntake from '../components/VoiceIntake.jsx'
 import VitalsForm from '../components/VitalsForm.jsx'
 import PhotoCheck from '../components/PhotoCheck.jsx'
 import RiskRing from '../components/RiskRing.jsx'
+import SentCases from '../components/SentCases.jsx'
 import QueueStack from '../components/QueueStack.jsx'
 import { queueDestination } from '../lib/supabase.js'
 import { extract, samples } from '../lib/extract.js'
@@ -113,7 +114,7 @@ export default function Asha({ stageRef }) {
         }} />{t('simulate')}</label>
       </div>
     </header>
-    <QueueStack queue={queue} t={t} />
+    <QueueStack queue={queue} t={t} /><SentCases queue={queue} t={t} />
     <form className="intake-form" onSubmit={save}>
       <VoiceIntake key={locale} offline={!connected} locale={locale} t={t} transcript={input.transcript}
         setTranscript={(transcript, source) => setInput({ transcript, source })} apply={apply} words={words} />

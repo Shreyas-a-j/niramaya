@@ -82,8 +82,8 @@ export default function SyncBurst({ split, received }) {
   const ratio = stats.bytes ? Math.floor(20_000_000 / stats.bytes).toLocaleString('en-IN') : '—'
   return <>
     <div className="packet-meter" aria-label="Live transfer counters">
-      <div><span>Packets sent</span><strong data-counter="packets">{stats.count.toLocaleString('en-IN')}</strong></div>
-      <div><span>Total sent · UTF-8</span><strong data-counter="bytes">{sizeKB(stats.bytes)}</strong></div>
+      <div><span>Case packets sent</span><strong data-counter="packets">{stats.count.toLocaleString('en-IN')}</strong></div>
+      <div><span>Case data · UTF-8</span><strong data-counter="bytes">{sizeKB(stats.bytes)}</strong></div>
       <div><span>20 MB call / data</span><strong data-counter="ratio">{ratio}{stats.bytes ? '×' : ''}</strong></div>
     </div>
     <p className="packet-footnote" role="status">{stats.count ? `${stats.count} synthetic packet${stats.count === 1 ? '' : 's'} delivered. ` : ''}Latest {last ? sizeKB(packetBytes(last)) : '—'} · Limit &lt; 120 KB · Video comparison is illustrative.</p>

@@ -9,7 +9,11 @@ export const stageSteps = [
   { at: 82000, action: 'reconnect', title: 'A little data travels a long way.', body: 'Uploads resume. Packets cross the screen and join the doctor’s constellation.' },
   { at: 96000, action: 'dashboard', title: 'RED moves to the center.', body: 'The same priority order drives the list and the constellation. Counters measure the actual transfer.' },
   { at: 115000, action: 'red', title: 'A priority with an explanation.', body: 'The doctor selects the RED arrival and sees the triggered rules beside its measurements.' },
-  { at: 140000, action: 'fhir', title: 'A record ready to inspect.', body: 'The linked Patient and Observations form a copyable FHIR R4 bundle.' },
+  { at: 125000, action: 'accept', title: 'The doctor takes the case.', body: 'Accepting the case starts the review. ASHA can see that it is being handled.' },
+  { at: 132000, action: 'note', title: 'A clear next action.', body: 'The doctor adds a short review note requesting follow-up.' },
+  { at: 140000, action: 'summary', title: 'From arrival to follow-up.', body: 'The doctor can accept the case, add a review note and record the next action. ASHA sees the update.' },
+  { at: 145000, action: 'complete', title: 'The review is complete.', body: 'The case moves to Completed with a follow-up outcome. The saved summary remains available.' },
+  { at: 155000, action: 'feedback', title: 'ASHA sees the outcome.', body: 'The worker receives the doctor’s status and follow-up request. Review completion is not clinical clearance.' },
   { at: 160000, action: 'close', title: 'Every voice finds its way.', body: 'Illustrative scores. Synthetic data only. GREEN is not clinical clearance.' }
 ]
 export const stageDuration = 180000

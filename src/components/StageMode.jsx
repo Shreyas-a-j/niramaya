@@ -31,8 +31,10 @@ export default function StageMode({ ashaRef, doctorRef, onStart }) {
     if (cloudMode) { window.location.assign('/demo?local=1&reset=1'); return }
     setBusy(true); setMessage(''); setSimulatedOffline(true)
     try {
-      const clear = () => db.transaction('rw', db.queue, db.demoPatients, async () => {
+      const clear = () => db.transaction('rw', db.queue, db.demoPatients, db.reviewEvents, db.submitted, async () => {
         await db.queue.where('destination').equals('local').delete()
+        await db.reviewEvents.where('destination').equals('local').delete()
+        await db.submitted.where('destination').equals('local').delete()
         await db.demoPatients.clear()
         await db.demoPatients.bulkPut(seedRecords().map(row => ({ ...row, synced_at: row.created_at })))
       })
@@ -78,7 +80,11 @@ export default function StageMode({ ashaRef, doctorRef, onStart }) {
           case 'reconnect': focusPhone('.queue-panel'); setSimulatedOffline(false); break
           case 'dashboard': document.querySelector('.doctor')?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' }); break
           case 'red': doctorRef.current?.select(redId.current); break
-          case 'fhir': document.querySelector('.case-detail')?.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' }); break
+          case 'accept': await doctorRef.current?.review(redId.current, 'accept'); break
+          case 'note': await doctorRef.current?.review(redId.current, 'note', { note_code: 'follow_up_requested' }); break
+          case 'complete': await doctorRef.current?.review(redId.current, 'complete', { outcome: 'follow_up' }); break
+          case 'feedback': focusPhone('.sent-cases'); break
+          case 'summary': document.querySelector('.case-detail')?.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' }); break
           case 'close': break
         }
       },

@@ -79,5 +79,18 @@
   "privacy": "Synthetic scenarios only. Free-text notes stay in memory; only structured measurements and a generated summary are saved.",
   "riskIdle": "Ready to listen",
   "riskHint": "Add a symptom or measurement",
-  "rulesTriggered": "rules triggered"
+  "rulesTriggered": "rules triggered",
+  "sentCases": "Sent cases",
+  "sentCasesHint": "Track the doctor’s review and next action.",
+  "review_awaiting": "Awaiting review",
+  "review_accepted": "Accepted",
+  "review_completed": "Review completed",
+  "reviewPending": "Update saved on this device; waiting to sync.",
+  "outcome_reviewed": "Review completed",
+  "outcome_follow_up": "Follow-up needed",
+  "outcome_referred": "Referred",
+  "note_reviewed": "Symptoms and measurements reviewed.",
+  "note_information_requested": "ASHA has been asked for more information.",
+  "note_follow_up_requested": "Follow-up requested.",
+  "note_referral_recorded": "Referral recorded for further assessment."
 }
