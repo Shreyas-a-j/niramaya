@@ -107,8 +107,8 @@ export default function Asha() {
     <form className="intake-form" onSubmit={save}>
       <VoiceIntake key={locale} offline={!connected} locale={locale} t={t} transcript={input.transcript}
         setTranscript={(transcript, source) => setInput({ transcript, source })} apply={apply} words={words} />
-      <RiskRing result={result} started={Boolean(hasFields)} t={t} />
-      <VitalsForm fields={fields} setFields={setFields} t={t} reviewed={reviewed} />
+      <div className={`risk-frame level-${hasFields ? result.level : 'idle'}`}><RiskRing fields={fields} result={result} started={Boolean(hasFields)} t={t} />
+      <VitalsForm fields={fields} setFields={setFields} t={t} reviewed={reviewed} /></div>
       <PhotoCheck t={t} />
       <div className="save-row">
         <button className="button button-primary save" disabled={saving}>{t('save')}</button>

@@ -76,5 +76,8 @@
   "fast_pulse": "Pulse above 120/min",
   "child_lethargy": "Lethargy in young child",
   "safety": "Illustrative scores · Synthetic data only · GREEN is not clinical clearance.",
-  "privacy": "Synthetic scenarios only. Free-text notes stay in memory; only structured measurements and a generated summary are saved."
+  "privacy": "Synthetic scenarios only. Free-text notes stay in memory; only structured measurements and a generated summary are saved.",
+  "riskIdle": "Ready to listen",
+  "riskHint": "Add a symptom or measurement",
+  "rulesTriggered": "rules triggered"
 }

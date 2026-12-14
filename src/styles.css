@@ -187,3 +187,16 @@ pre { overflow: auto; max-height: 290px; padding: 9px; margin-top: 6px; backgrou
 .map-controls { display: inline-flex; align-items: center; gap: 8px; }
 .motion-toggle { font-size: .67rem; color: #a6d9d5; min-height: 44px; padding: 5px 8px; border: 1px solid #30485a; border-radius: 8px; }
 .morph-status { color: #b4f4df; font-size: .74rem; padding-top: 8px; }
+
+.risk-frame { position: relative; padding: 10px; border: 1px solid color-mix(in srgb, var(--signal) 65%, #263a4e); border-radius: 21px; background: #0c1722; }
+.risk-frame::before { content: ''; position: absolute; inset: -4px; border: 1px solid color-mix(in srgb, var(--signal) 16%, transparent); border-radius: 25px; pointer-events: none; }
+.risk-frame .form-panel { padding: 15px 0 0; border: 0; background: transparent; }
+.risk-orbit { position: relative; width: 66px; height: 66px; flex: 0 0 66px; color: var(--signal); }
+.risk-orbit svg { display: block; width: 100%; height: 100%; }
+.risk-orbit strong { position: absolute; inset: 0; display: grid; place-items: center; font: .9rem ui-monospace, monospace; }
+.risk-panel { padding: 9px; background: #111e2c; }
+.risk-level { font-size: 1rem; }
+.risk-reasons { display: grid; gap: 7px; padding: 10px 2px 0; list-style: none; font-size: .77rem; }
+.risk-reasons li { display: flex; align-items: start; gap: 7px; }
+.risk-reasons .status-dot { margin-top: 5px; }
+.risk-reasons small { display: block; color: var(--muted); font: .68rem/1.5 ui-monospace, monospace; }
