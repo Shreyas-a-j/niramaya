@@ -20,9 +20,9 @@ const member = index => {
 const a1 = member(0), a2 = member(1), b1 = member(2)
 const cards = [
   { file: 'qr1-open-app.png', title: 'QR 1 · Open the app', subtitle: `Scan with the phone camera while online · ${appUrl}`, data: appUrl },
-  { file: 'qr2-householdA-m1.png', title: 'QR 2 · Household A · M1', subtitle: `${a1.household.code} · ${a1.patient.memberCode} · age ${a1.patient.ageYears} · ${a1.patient.sex}`, data: a1.payload },
-  { file: 'qr3-householdA-m2.png', title: 'QR 3 · Household A · M2', subtitle: `${a2.household.code} · ${a2.patient.memberCode} · age ${a2.patient.ageYears} · ${a2.patient.sex}`, data: a2.payload },
-  { file: 'qr4-householdB-m1.png', title: 'QR 4 · Household B · M1', subtitle: `${b1.household.code} · ${b1.patient.memberCode} · age ${b1.patient.ageYears} · ${b1.patient.sex}`, data: b1.payload }
+  { file: 'qr2-householdA-m1.png', title: 'QR 2 · Patient 1 · Lakshmi', subtitle: `${a1.household.code} · ${a1.patient.memberCode} · age ${a1.patient.ageYears} · ${a1.patient.sex}`, data: a1.payload },
+  { file: 'qr3-householdA-m2.png', title: 'QR 3 · Patient 2 · Arjun', subtitle: `${a2.household.code} · ${a2.patient.memberCode} · age ${a2.patient.ageYears} · ${a2.patient.sex}`, data: a2.payload },
+  { file: 'qr4-householdB-m1.png', title: 'QR 4 · Patient 3 · Meena', subtitle: `${b1.household.code} · ${b1.patient.memberCode} · age ${b1.patient.ageYears} · ${b1.patient.sex}`, data: b1.payload }
 ]
 for (const card of cards) {
   await QRCode.toFile(join(out, card.file), card.data, {
