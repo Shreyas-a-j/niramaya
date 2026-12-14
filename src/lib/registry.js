@@ -8,9 +8,10 @@ import { makeRecord } from './record.js'
 export async function saveVisit({ fields, intake, patient, household, followUpOf, locale = 'en-IN', destination = 'local' }) {
   const ref = casePatient(patient, household)
   const record = makeRecord(fields, { ...intake, locale }, { patient: ref, followUpOf })
-  await db.transaction('rw', db.queue, db.submitted, db.households, db.patients, async () => {
+  await db.transaction('rw', db.queue, db.submitted, db.households, db.patients, db.demoPatients, async () => {
     await db.households.put(household)
     await db.patients.put(patient)
+    await db.demoPatients.put(record)
     for (const [kind, packet, priority] of [
       ['household', householdPacket(household), 0],
       ['patient', patientPacket(patient), 1]
@@ -69,6 +70,12 @@ export async function patientCases(database, patientId) {
 export async function followUpFor(database, patientId, now = Date.now()) {
   const rows = await patientCases(database, patientId)
   return followUpCandidate(rows, patientId, now)
+}
+
+export async function setCaseStatus(database, caseId, status) {
+  const next = status === 'closed' ? 'closed' : 'open'
+  await database.demoPatients.update(caseId, { status: next })
+  return database.demoPatients.get(caseId)
 }
 
 export async function registerHousehold({ village, members, now = Date.now() }) {

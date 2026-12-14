@@ -3,7 +3,8 @@ import { db } from '../lib/db.js'
 import { caseLabel } from '../lib/case-label.js'
 import { demoHouseholds, demoPatients } from '../lib/demo-seed.js'
 import { decodeHousehold, encodeMember, isCardPayload } from '../lib/qr.js'
-import { applyCardScan, lookupMember, patientCases } from '../lib/registry.js'
+import { applyCardScan, lookupMember, patientCases, setCaseStatus } from '../lib/registry.js'
+import { isOpenCase } from '../lib/household-model.js'
 
 export default function FamilyScan({ t, active, onChangePatient, onStartVisit, onScan }) {
   const [result, setResult] = useState(null)
@@ -141,11 +142,25 @@ export default function FamilyScan({ t, active, onChangePatient, onStartVisit, o
       {selectedPatient && <div className="member-detail">
         <div><strong>{selectedPatient.label || selectedPatient.memberCode}</strong><span className="muted small"> · {selectedPatient.memberCode} · {selectedPatient.ageYears} · {t(selectedPatient.sex)}</span></div>
         <h3>{t('pastCases')}</h3>
-        {rows.length ? <ul className="case-timeline">{rows.map(row => <li key={row.id}>
-          <span className={`case-level level-${row.level}`}><span className="status-dot" />{t(row.level)}</span>
-          <span>{caseLabel(row)} · {new Date(row.created_at).toLocaleDateString()}</span>
-          <small>{t(row.payload.triage.reasons[0] ?? row.payload.symptoms[0] ?? 'none')}</small>
-        </li>)}</ul> : <p className="muted small">{t('noPastCases')}</p>}
+        {rows.length ? <ul className="case-timeline">{rows.map(row => {
+          const open = isOpenCase(row)
+          const vitals = Object.entries(row.payload?.vitals ?? {}).filter(([, value]) => value != null)
+            .map(([name, value]) => `${t(name)} ${value}`).join(' · ')
+          const symptoms = (row.payload?.symptoms ?? []).map(code => t(code)).join(', ')
+          return <li key={row.id}>
+            <span className={`case-level level-${row.level}`}><span className="status-dot" />{t(row.level)}</span>
+            <span>{caseLabel(row)} · {new Date(row.created_at).toLocaleDateString()} · <b>{t(open ? 'caseOpen' : 'caseClosed')}</b></span>
+            <small>{[symptoms || t(row.payload?.triage?.reasons?.[0] ?? 'none'), vitals].filter(Boolean).join(' · ')}</small>
+            <button type="button" className="button chip-button" onClick={async () => {
+              const updated = await setCaseStatus(db, row.id, open ? 'closed' : 'open')
+              if (!updated) return
+              setResult(current => current ? {
+                ...current,
+                cases: { ...current.cases, [selectedPatient.id]: (current.cases?.[selectedPatient.id] ?? []).map(item => item.id === row.id ? updated : item) }
+              } : current)
+            }}>{t(open ? 'closeCase' : 'reopenCase')}</button>
+          </li>
+        })}</ul> : <p className="muted small">{t('noPastCases')}</p>}
         <button type="button" className="button button-primary" onClick={() => onStartVisit(selectedPatient, result.household)}>{t('startVisit')}</button>
       </div>}
     </div>}

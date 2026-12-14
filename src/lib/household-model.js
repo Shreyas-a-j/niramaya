@@ -135,7 +135,7 @@ export function unlinkedForCase(record = {}) {
 }
 
 export function isOpenCase(row) {
-  return Boolean(row) && row.status !== 'review_completed'
+  return Boolean(row) && row.status !== 'review_completed' && row.status !== 'closed'
 }
 
 export function followUpCandidate(cases = [], patientId, now = Date.now(), windowMs = 7 * 24 * 60 * 60 * 1000) {

@@ -131,5 +131,9 @@
   "cameraPermission": "ಕ್ಯಾಮೆರಾ ಅನುಮತಿ",
   "supabase": "ಸುಪಾಬೇಸ್",
   "pendingQueue": "ಬಾಕಿ ಸರದಿ",
-  "diagnosticsHint": "ಡೆಮೊ ಮೊದಲು /demo?check=1 ತೆರೆಯಿರಿ."
+  "diagnosticsHint": "ಡೆಮೊ ಮೊದಲು /demo?check=1 ತೆರೆಯಿರಿ.",
+  "caseOpen": "ತೆರೆದಿದೆ",
+  "caseClosed": "ಮುಚ್ಚಿದೆ",
+  "closeCase": "ಪ್ರಕರಣ ಮುಚ್ಚಿ",
+  "reopenCase": "ಪ್ರಕರಣ ಮತ್ತೆ ತೆರೆಯಿರಿ"
 }

@@ -131,5 +131,9 @@
   "cameraPermission": "कैमरा अनुमति",
   "supabase": "सुपाबेस",
   "pendingQueue": "बाकी कतार",
-  "diagnosticsHint": "डेमो से पहले /demo?check=1 खोलें।"
+  "diagnosticsHint": "डेमो से पहले /demo?check=1 खोलें।",
+  "caseOpen": "खुला",
+  "caseClosed": "बंद",
+  "closeCase": "केस बंद करें",
+  "reopenCase": "केस फिर खोलें"
 }

@@ -131,5 +131,9 @@
   "cameraPermission": "Camera permission",
   "supabase": "Supabase",
   "pendingQueue": "Pending queue",
-  "diagnosticsHint": "Open /demo?check=1 before the demo."
+  "diagnosticsHint": "Open /demo?check=1 before the demo.",
+  "caseOpen": "Open",
+  "caseClosed": "Closed",
+  "closeCase": "Close case",
+  "reopenCase": "Reopen case"
 }
