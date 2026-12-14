@@ -46,6 +46,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
   if (!client) {
     let closed = false
     let subscription
+    let seenRows
     const seed = db.transaction('rw', db.demoPatients, async () => {
       const seedId = '63a9c100-d838-4de5-8abb-000000000001'
       if (!(await db.demoPatients.get(seedId))) {
@@ -57,6 +58,8 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
       subscription = liveQuery(() => db.demoPatients.toArray()).subscribe({
         next(rows) {
           const valid = rows.map(readRecord).filter(Boolean)
+          if (seenRows) for (const row of valid) if (!seenRows.has(row.id)) onInsert(row)
+          seenRows = new Set(valid.map(row => row.id))
           onSnapshot(valid); onStatus(valid.length < rows.length ? 'invalid' : 'local')
         },
         error() { onStatus('error') }
@@ -69,6 +72,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
   let loading = false
   let live = false
   let receivedSnapshot = false
+  let seenRows
   void db.cloudPatients.where('project').equals(url).toArray().then(rows => {
     if (!closed && !receivedSnapshot) onSnapshot(rows.map(readRecord).filter(Boolean))
   }).catch(() => {})
@@ -84,12 +88,17 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
         if (cursor) query = query.gt('id', cursor)
         const { data, error } = await query.abortSignal(AbortSignal.timeout(12000))
         if (error) throw error
+        if (!Array.isArray(data)) throw new Error('Invalid case response.')
         if (!data.length) break
+        const nextCursor = data.at(-1)?.id
+        if (typeof nextCursor !== 'string' || nextCursor === cursor) throw new Error('Invalid pagination cursor.')
         rows.push(...data)
-        cursor = data.at(-1).id
+        cursor = nextCursor
       }
       if (closed) return
       const valid = rows.map(readRecord).filter(Boolean)
+      if (seenRows) for (const row of valid) if (!seenRows.has(row.id)) onInsert(row)
+      seenRows = new Set(valid.map(row => row.id))
       receivedSnapshot = true
       onSnapshot(valid)
       onStatus(valid.length < rows.length ? 'invalid' : live ? 'live' : 'refreshing')
@@ -107,6 +116,7 @@ export function subscribeCases({ onSnapshot, onInsert, onStatus }) {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'patients' }, ({ new: row }) => {
       const valid = readRecord(row)
       if (!closed && valid) {
+        seenRows?.add(valid.id)
         onInsert(valid)
         void db.cloudPatients.put({ ...valid, project: url }).catch(() => {})
       }

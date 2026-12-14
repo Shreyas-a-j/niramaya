@@ -4,6 +4,7 @@ import { forceCollide, forceManyBody, forceSimulation, forceX, forceY } from 'd3
 
 const palette = { RED: '#ff707c', AMBER: '#ffc574', GREEN: '#76e5bb' }
 const orbit = { RED: .13, AMBER: .59, GREEN: .9 }
+export const nodeLimit = 300
 const TAU = Math.PI * 2
 
 function point(index, max) {
@@ -24,6 +25,14 @@ export default function Constellation({ patients, selected, onSelect, paused = f
     if (!ctx) return
     const dots = Array.from({ length: 130 }, (_, i) => [point(i, 1), point(i + 500, 1), point(i + 1900, 1)])
     const flashes = new Map()
+    const background = document.createElement('canvas'), bg = background.getContext('2d')
+    const glows = Object.fromEntries(Object.entries(palette).map(([level, color]) => {
+      const sprite = document.createElement('canvas'); sprite.width = sprite.height = 64
+      const paint = sprite.getContext('2d'), gradient = paint.createRadialGradient(32, 32, 1, 32, 32, 30)
+      gradient.addColorStop(0, `${color}88`); gradient.addColorStop(.2, `${color}30`); gradient.addColorStop(1, `${color}00`)
+      paint.fillStyle = gradient; paint.fillRect(0, 0, 64, 64)
+      return [level, sprite]
+    }))
     const sim = forceSimulation([]).stop()
       .force('charge', forceManyBody().strength(-10))
       .force('space', forceCollide(node => node.level === 'RED' ? 14 : 10))
@@ -33,6 +42,7 @@ export default function Constellation({ patients, selected, onSelect, paused = f
     let known = new Map()
     let animation = 0
     let initial = true
+    let visible = true
 
     function target(node, axis) {
       const radius = Math.min(width, height) * .39 * orbit[node.level] * (.76 + node.spread * .24)
@@ -40,7 +50,7 @@ export default function Constellation({ patients, selected, onSelect, paused = f
         : height * .52 + Math.sin(node.angle) * radius
     }
 
-    function wake() { if (!animation) animation = requestAnimationFrame(draw) }
+    function wake() { if (visible && !document.hidden && !animation) animation = requestAnimationFrame(draw) }
 
     function layout() {
       sim.force('x', forceX(node => target(node, 'x')).strength(node => node.level === 'RED' ? .26 : .13))
@@ -49,12 +59,34 @@ export default function Constellation({ patients, selected, onSelect, paused = f
       wake()
     }
 
+    function paintBackground() {
+      background.width = element.width; background.height = element.height
+      bg.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const core = bg.createRadialGradient(width / 2, height * .52, 0, width / 2, height * .52, Math.min(width, height) * .56)
+      core.addColorStop(0, 'rgba(90, 111, 159, .17)')
+      core.addColorStop(1, 'rgba(25, 40, 73, 0)')
+      bg.fillStyle = core
+      bg.fillRect(0, 0, width, height)
+      for (const [x, y, brightness] of dots) {
+        bg.fillStyle = `rgba(167,189,219,${.1 + brightness * .35})`
+        bg.fillRect(x * width, y * height, brightness > .9 ? 2 : 1, 1)
+      }
+      bg.strokeStyle = 'rgba(131,162,209,.13)'
+      for (const size of [.14, .27, .39]) {
+        const radius = Math.min(width, height) * size
+        bg.beginPath()
+        bg.ellipse(width / 2, height * .52, radius * Math.min(1.55, width / height), radius, 0, 0, TAU)
+        bg.stroke()
+      }
+    }
+
     function resize() {
       width = element.clientWidth
       height = element.clientHeight
       ratio = Math.min(devicePixelRatio, 2)
       element.width = Math.round(width * ratio)
       element.height = Math.round(height * ratio)
+      paintBackground()
       layout()
     }
 
@@ -62,7 +94,7 @@ export default function Constellation({ patients, selected, onSelect, paused = f
       redraw: wake,
       setRows(rows) {
         const next = new Map()
-        rows.slice(0, 150).forEach((row, index) => {
+        rows.slice(0, nodeLimit).forEach((row, index) => {
           const stableNumber = [...row.id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 0)
           const node = known.get(row.id) ?? {
             id: row.id, angle: point(stableNumber, TAU), spread: point(stableNumber + 1, 1),
@@ -89,26 +121,11 @@ export default function Constellation({ patients, selected, onSelect, paused = f
 
     function draw(time) {
       animation = 0
-      if (!width || !height) return
+      if (!width || !height || !visible || document.hidden) return
       if (sim.alpha() > .002) sim.tick(reduce ? 6 : 1)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       ctx.clearRect(0, 0, width, height)
-      const core = ctx.createRadialGradient(width / 2, height * .52, 0, width / 2, height * .52, Math.min(width, height) * .56)
-      core.addColorStop(0, 'rgba(90, 111, 159, .17)')
-      core.addColorStop(1, 'rgba(25, 40, 73, 0)')
-      ctx.fillStyle = core
-      ctx.fillRect(0, 0, width, height)
-      for (const [x, y, brightness] of dots) {
-        ctx.fillStyle = `rgba(167,189,219,${.1 + brightness * .35})`
-        ctx.fillRect(x * width, y * height, brightness > .9 ? 2 : 1, 1)
-      }
-      ctx.strokeStyle = 'rgba(131,162,209,.13)'
-      for (const size of [.14, .27, .39]) {
-        const radius = Math.min(width, height) * size
-        ctx.beginPath()
-        ctx.ellipse(width / 2, height * .52, radius * Math.min(1.55, width / height), radius, 0, 0, TAU)
-        ctx.stroke()
-      }
+      ctx.drawImage(background, 0, 0, width, height)
       for (const node of known.values()) {
         const color = palette[node.level]
         const red = node.level === 'RED'
@@ -133,9 +150,9 @@ export default function Constellation({ patients, selected, onSelect, paused = f
             ctx.globalAlpha = 1
           }
         }
+        const glowSize = red ? 35 + pulse * 14 : 25
+        ctx.drawImage(glows[node.level], node.x - glowSize / 2, node.y - glowSize / 2, glowSize, glowSize)
         ctx.fillStyle = color
-        ctx.shadowColor = color
-        ctx.shadowBlur = red ? 12 + pulse * 12 : 9
         ctx.beginPath(); ctx.arc(node.x, node.y, radius, 0, TAU); ctx.fill()
         ctx.shadowBlur = 0
         if (red || node.id === selectedId.current) {
@@ -149,15 +166,23 @@ export default function Constellation({ patients, selected, onSelect, paused = f
       if (!reduce || sim.alpha() > .002 || flashes.size) wake()
     }
 
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) wake()
+      else { cancelAnimationFrame(animation); animation = 0 }
+    })
+    visibility.observe(element)
+    const onVisibility = () => { if (!document.hidden) wake() }
+    document.addEventListener('visibilitychange', onVisibility)
     const observer = new ResizeObserver(resize)
     observer.observe(element)
     resize()
     wake()
-    return () => { observer.disconnect(); cancelAnimationFrame(animation); sim.stop(); scene.current = null }
+    return () => { visibility.disconnect(); document.removeEventListener('visibilitychange', onVisibility); observer.disconnect(); cancelAnimationFrame(animation); sim.stop(); scene.current = null }
   }, [reduce])
 
   useEffect(() => { scene.current?.redraw() }, [selected])
   useEffect(() => { scene.current?.setRows(patients) }, [patients, reduce])
-  return <canvas ref={canvas} className="constellation" aria-label="Triage constellation. The case list offers keyboard access."
+  return <canvas ref={canvas} className="constellation" data-node-count={Math.min(patients.length, nodeLimit)} role="img" aria-label="Triage constellation. The case list offers keyboard access."
     onClick={event => { const id = scene.current?.pick(event); if (id) onSelect(id) }} />
 }

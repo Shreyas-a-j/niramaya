@@ -127,7 +127,7 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
       <div className="section-head"><h2>{t('voice')}</h2><span aria-live="polite">{listening ? t('listening') : ''}</span></div>
       <div className="voice-signal" ref={origin}><VoiceWaveform active={listening || sampleActive} activity={activity} analyser={analyser} /></div>
       <label className="sr-only" htmlFor="transcript">{t('voice')}</label>
-      <textarea id="transcript" value={transcript} maxLength={4000} rows={3}
+      <textarea id="transcript" autoComplete="off" value={transcript} maxLength={4000} rows={3}
         onChange={event => setTranscript(event.target.value, 'typed')}
         disabled={listening || sampleActive} placeholder={t('voiceHint')} />
       <p className="privacy-note">{t('privacy')}</p>

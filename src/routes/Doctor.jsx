@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import CaseDetail from '../components/CaseDetail.jsx'
 import CaseList from '../components/CaseList.jsx'
-import Constellation from '../components/Constellation.jsx'
+import Constellation, { nodeLimit } from '../components/Constellation.jsx'
 import SyncBurst from '../components/SyncBurst.jsx'
 import SafetyNotice from '../components/SafetyNotice.jsx'
 import { syncEvents } from '../lib/sync.js'
@@ -66,7 +66,7 @@ export default function Doctor({ split = false, stageRef }) {
     </div>
     <div className="dashboard-grid">
       <section className="surface constellation-panel">
-        <div className="section-head"><h2>Live constellation</h2><span className="map-controls"><span className="muted small">{Math.min(rows.length, 150)} nodes</span><button className="motion-toggle" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Resume motion' : 'Pause motion'}</button></span></div>
+        <div className="section-head"><h2>Live constellation</h2><span className="map-controls"><span className="muted small">{Math.min(rows.length, nodeLimit)} nodes</span><button className="motion-toggle" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Resume motion' : 'Pause motion'}</button></span></div>
         <div className="map">
           <Constellation patients={rows} paused={paused} selected={selected} onSelect={select} />
           {!rows.length && <p className="map-empty">Synced cases will appear here.</p>}

@@ -11,8 +11,8 @@ export default function CaseList({ rows, selected, onSelect, loading }) {
     {!rows.length && <p className="muted small">{loading ? 'Loading cases…' : 'Waiting for the first case.'}</p>}
     <div className="case-scroll">
       <AnimatePresence initial={false}>
-        {rows.map(row => <motion.button type="button" layout={reduced ? false : "position"} key={row.id}
-          initial={{ opacity: 0, x: reduced ? 0 : 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}
+        {rows.map((row, index) => <motion.button type="button" layout={reduced || index >= 24 ? false : "position"} key={row.id}
+          initial={reduced || index >= 24 ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}
           transition={reduced ? { duration: .15 } : { type: 'spring', stiffness: 430, damping: 34 }}
           aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}
           className={`case-row level-${row.level}`}>

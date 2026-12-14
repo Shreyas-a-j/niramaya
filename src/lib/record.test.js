@@ -33,3 +33,11 @@ test('wire bytes exclude sync metadata and count multibyte UTF-8', () => {
   assert.throws(() => assertPacketSize({ text: 'a'.repeat(120000 - base) }), /120 KB/)
   assert.throws(() => assertPacketSize({ text: 'ಆ'.repeat(40000) }), /120 KB/)
 })
+
+test('FHIR IDs remain stable across validation, polling, and sanitization', () => {
+  const fields = emptyFields(); fields.vitals.pulseBpm = 82; fields.symptoms = ['cough']
+  const record = makeRecord(fields, {})
+  assert.deepEqual(readRecord(record), record)
+  record.fhir = {}
+  assert.deepEqual(readRecord(record).fhir, readRecord(record).fhir)
+})

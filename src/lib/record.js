@@ -31,7 +31,7 @@ export function makeRecord(fields, intake, options = {}) {
   const { level, score, reasons } = scoreTriage(clean)
   const record = {
     id, level, score, payload: { schemaVersion: 1, synthetic: true, intake: safeIntake(clean, intake), ...clean, triage: { reasons } },
-    fhir: makeFhir(id, created_at, clean.vitals, undefined, clean.symptoms), created_at, synced_at: null
+    fhir: makeFhir(id, created_at, clean.vitals, options.uuid, clean.symptoms), created_at, synced_at: null
   }
   assertPacketSize(record)
   return record
@@ -57,7 +57,23 @@ export function readRecord(row) {
       !Number.isFinite(Date.parse(row.created_at)) || !row.payload?.patient ||
       !row.payload.vitals || !Array.isArray(row.payload.symptoms)) return null
     // Rebuild the allowlisted shape: public demo inserts are untrusted JSON.
-    const clean = makeRecord(row.payload, row.payload.intake, { id: row.id, createdAt: row.created_at })
+    const ids = Array.isArray(row.fhir?.entry) ? row.fhir.entry.slice(1).map(entry => entry.resource?.id) : []
+    const used = new Set([row.id])
+    let index = 0
+    const uuid = () => {
+      const candidate = ids[index++]
+      if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(candidate) && !used.has(candidate)) {
+        used.add(candidate); return candidate
+      }
+      // Stable fallback IDs keep a sanitized bundle unchanged between refreshes.
+      const hex = [0, 1, 2, 3].map(seed => {
+        let hash = 2166136261 + seed
+        for (const char of `${row.id}:${index}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+        return (hash >>> 0).toString(16).padStart(8, '0')
+      }).join('')
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`
+    }
+    const clean = makeRecord(row.payload, row.payload.intake, { id: row.id, createdAt: row.created_at, uuid })
     clean.synced_at = Number.isFinite(Date.parse(row.synced_at)) ? row.synced_at : null
     return clean
   } catch { return null }

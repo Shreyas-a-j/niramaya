@@ -8,8 +8,13 @@ export default defineConfig(({ mode }) => {
   let role
   try { role = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()).role } catch { /* Publishable keys are not JWTs. */ }
   if (key.startsWith('sb_secret_') || role === 'service_role') throw new Error('Use a public Supabase publishable/anon key; secret keys cannot enter a browser build.')
+  const manualChunks = id => {
+    if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react'
+    if (/\/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion'
+    if (env.VITE_SUPABASE_URL && key && id.includes('/node_modules/@supabase/')) return 'supabase'
+  }
   return {
-  build: { rollupOptions: { output: { manualChunks: env.VITE_SUPABASE_URL && key ? id => id.includes('/node_modules/@supabase/') ? 'supabase' : undefined : undefined } } },
+  build: { rollupOptions: { output: { manualChunks, onlyExplicitManualChunks: true } } },
   plugins: [
     react(),
     VitePWA({

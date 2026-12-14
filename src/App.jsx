@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
+import Asha from './routes/Asha.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { startSync } from './lib/sync.js'
 
 const routes = {
-  '/asha': lazy(() => import('./routes/Asha.jsx')),
+  '/asha': Asha,
   '/doctor': lazy(() => import('./routes/Doctor.jsx')),
   '/demo': lazy(() => import('./routes/Demo.jsx'))
 }
