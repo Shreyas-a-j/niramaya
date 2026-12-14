@@ -10,16 +10,17 @@ const routes = {
   '/demo': lazy(() => import('./routes/Demo.jsx'))
 }
 const path = window.location.pathname.replace(/\/$/, '') || '/asha'
+const localQuery = new URLSearchParams(window.location.search).get('local') === '1' ? '?local=1' : ''
 const Screen = routes[path] ?? routes['/asha']
 
 export default function App() {
   useEffect(startSync, [])
   return <MotionConfig reducedMotion="user">
     <header className="shell-header">
-      <a href="/asha" className="brand" aria-label="Niramaya home"><img src="/icons/icon-192.png" width="35" height="35" alt="" /><span>Niramaya</span></a>
+      <a href={`/asha${localQuery}`} className="brand" aria-label="Niramaya home"><img src="/icons/icon-192.png" width="35" height="35" alt="" /><span>Niramaya</span></a>
       <nav aria-label="App views">
         {[['/asha', 'ASHA'], ['/doctor', 'Doctor'], ['/demo', 'Split demo']].map(([href, label]) =>
-          <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
+          <a key={href} href={`${href}${localQuery}`} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
       </nav>
     </header>
     <main><ErrorBoundary><Suspense fallback={<p className="screen-loading" role="status">Opening Niramaya…</p>}><Screen /></Suspense></ErrorBoundary></main>

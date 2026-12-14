@@ -37,3 +37,23 @@ All six route/width combinations: zero normal console warnings/errors, no horizo
 ## Tooling
 
 The only added project dependency is `fake-indexeddb` (development only), for real Dexie transaction/retry tests; no runtime bundle weight. Playwright, Lighthouse and PGlite were temporary external audit tools, not application dependencies. Browser tests cannot validate live microphone recognition or a physical low-end phone; rehearse both fallback and real-device paths before presenting.
+
+## Phase 3 delivery checks
+
+Each feature was built in order and committed independently after `npm test` and `npm run build`:
+
+1. Six-second intro: normal and reduced-motion screenshots, automatic end, Skip/Escape and replay passed. The beam uses a thin SVG transform; reduced motion uses short fades.
+2. Burst: two offline packets drain to zero, two arrivals update both browser tabs exactly once, measured KB/ratio counters update, RED leads the list. Normal and reduced-motion paths pass; reduced motion has no cross-screen flight canvas. Polling recovery also emits each new arrival once and excludes the initial snapshot.
+3. Voice: a synthetic audio stream drives a real Web Audio analyser in the browser harness. Duplicate final recognition events are deduplicated; stop releases tracks; all autofilled fields stay editable. Normal words and reduced-motion review fade pass. A physical microphone/language-pack rehearsal remains a device check.
+4. Risk ring: editing SpO2 92, temperature 39 and SpO2 91 produces GREEN → AMBER → RED; evidence and reasons translate in all three languages.
+5. Doctor evidence: selecting a node selects exactly one list row and opens its bundle. Side-by-side rules, measurements and FHIR render at 360/1440px. Clipboard contents match the JSON exactly; denied clipboard access has a selection fallback. FHIR IDs remain stable across polling/validation.
+6. Stage: a real-time 180-second run passed. RED saved at 0:38; second case at 1:00; both delivered at 1:22; RED selected at 1:55; complete at 3:00. Reset restores 30 cases and clears counters/selection. Unit tests prove cancellation and storage failure prevent later stage sends. Local/cloud destination isolation is tested. The final mobile layout also passes S start/stop and intro skip. App navigation preserves the local rehearsal flag.
+7. Visual/performance: all six route/width combinations pass without normal console warnings/errors, horizontal overflow or undersized tested targets. Hindi and Kannada sample views also fit both widths. Offline direct reloads of all routes pass. The canvas renders **210 actual nodes**, median and p95 frame interval approximately **16.7 ms** on this machine; capacity is 300. Cached backgrounds/glow sprites avoid repeated paint setup; offscreen/hidden and reduced/paused scenes stop ambient work. Final `/asha` mobile Lighthouse: **performance 100, accessibility 100, LCP 0.9 s, TBT 0 ms, CLS 0**. Final zero-environment production build saves and syncs a sample locally.
+
+Final Node suite: **50 passing tests**. Both configured and zero-environment production builds pass. Temporary chunk-size warnings were resolved by splitting React/motion/Supabase chunks; a generic ARIA label and lazy-load footer shift found during the polish audit were fixed. A browser harness briefly overlapped an in-place rebuild and saw a transient SW MIME error; rerunning against the completed build passed, and dependent build/browser checks were then kept sequential.
+
+## Cloud and deployment handoff
+
+The supplied public Supabase configuration was found in `.env.example` and moved to ignored `.env.local`; the committed example remains blank. The endpoint responds, but the last readiness check returned `PGRST205` because `public.patients` was absent. The connected Supabase account could not access that project; the project owner elected to run `supabase/schema.sql` in its SQL editor. Run `npm run check:cloud`, seed twice and complete the separate-browser realtime test after that succeeds. Mock REST tests and a PostgreSQL/PGlite schema harness passed; those do not replace a live-project verification.
+
+Vercel deployment was explicitly deferred. Its actual edge rewrites, HTTPS microphone behavior and deployed offline installation remain pre-demo deployment checks. The recorded backup video is an explicit runbook step, not an artifact recorded by this session.

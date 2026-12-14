@@ -1,59 +1,76 @@
 # Niramaya
 
-Niramaya is a hackathon prototype for ASHA voice intake and RED-first doctor review. Run it with synthetic cases only. The demo policies allow anyone with the public project key to read and insert cases. The triage scores are illustrative, with no clinical validation or implied clearance when a case is GREEN.
+Offline voice intake for ASHA workers, with an explainable RED-first doctor dashboard. This hackathon prototype uses **synthetic data only**. Scores are illustrative, are not clinically validated, and **GREEN is not clinical clearance**. The same wording remains visible beside level displays.
 
-## Run locally
+## Run
 
-Use Node.js 22 or 24 and npm.
+Use Node.js 22.12+ or 24 and npm. From this repository:
 
 ```bash
 npm ci
 npm test
-npm run dev
-```
-
-Open `http://localhost:5173/demo` for split view, `/asha` for phone intake, or `/doctor` for the dashboard. Without environment variables, the browser loads 30 fake cases into IndexedDB when the dashboard first opens. Intakes sync between tabs on the same origin in that browser. The same flow works with a separate browser or device when Supabase is configured.
-
-To verify the offline app shell, use a production build:
-
-```bash
 npm run build
-npm run preview
+npm run preview -- --host 0.0.0.0
 ```
 
-Visit `http://localhost:4173/demo` once while online and let the service worker finish installing. The demo switch pauses ASHA uploads and persists through a reload and applies across tabs on the same origin. For a network-loss test, use the browser's offline controls and reload. Use the typed input or sample if speech recognition is unavailable. On supported browsers with an installed language pack, offline recognition requests on-device processing. Online recognition can use your browser vendor's speech service. Niramaya stores the resulting text and never handles recorded audio files.
+Open [the demo](http://localhost:4173/demo?local=1), [ASHA intake](http://localhost:4173/asha), or [doctor review](http://localhost:4173/doctor). For development, use `npm run dev` on port 5173. Offline testing requires the production build and preview, or HTTPS deployment.
 
-## Configure Supabase
+Without environment variables, the app uses IndexedDB and seeds 30 synthetic cases when doctor review first opens. Cases sync between tabs on the same browser origin. With Supabase configured, normal routes share cases between browsers and devices. `/demo?local=1` explicitly selects an independent local rehearsal even when Supabase is configured; navigation keeps that rehearsal mode until you choose **Use Supabase**.
 
-1. Create a demo Supabase project. Run [schema.sql](supabase/schema.sql) in the SQL editor. It creates the table, packet-size check, lookup index, and public read/insert policies, then adds the table to `supabase_realtime`.
-2. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the project URL and **publishable key** or legacy **anon key**. Vite sends these values to the browser.
-3. Restart the dev server, then run `npm run seed`. The 30 synthetic rows use stable UUIDs. Reruns retain the existing rows.
-4. Open `/doctor` in a separate browser profile and wait for **Live · Supabase**. In `/asha`, load a sample, save it, and confirm it reaches the dashboard.
+## Demo
 
-Each saved intake owns one UUID and is immutable in the demo. The sync loop runs while the app is open, retries outstanding packets after reopening, and backs off from 2 seconds to a 60-second cap per packet. Supabase uses insert-on-conflict-ignore, so a retry after a lost response cannot duplicate a row or change its initial sync timestamp. The doctor view subscribes to inserts and reconciles missed rows with periodic reads. It displays up to 150 priority-sorted constellation nodes, with all cases available in the list.
+1. Open `/demo?local=1` at 1440px or wider. The six-second introduction connects the ASHA phone to the doctor constellation. Skip it or press Escape; **Replay intro** opens it again. Reduced-motion users get a static reveal with short fades.
+2. Press **S** or **Start stage** for the full three-minute, hands-free presentation. Start resets local synthetic data to 30 cases. S also stops the run. The shortcut is ignored while typing in form controls.
+3. The script pauses uploads, fills a maternal RED case, saves it, fills and saves a pediatric AMBER case, reconnects, highlights the new RED arrival and shows its rules, measurements and FHIR JSON. Captions and a clock guide the presenter.
+4. **Reset demo data** restores the 30 local synthetic cases and clears local rehearsal packets, counters and selection. It never deletes cloud rows. Starting stage/reset from a cloud view opens local rehearsal first. Local and cloud queues have separate destinations.
 
-## Deploy on Vercel
+For a manual run, enable **Uploads paused**, click **Use sample voice** (cycles RED, AMBER, GREEN), edit any suggestion, and save twice. Re-enable uploads. Two measured packets become streaks; RED pulls toward the center with a shockwave; the priority list moves into order. Counters show packets sent, total UTF-8 KB and `20,000,000 / bytes sent` compared with an illustrative 20 MB video call.
 
-Import the project folder as a **Vite** application or use the Vercel CLI from the folder. Set Node.js 22 or 24, install with `npm ci`, build with `npm run build`, and use `dist` as the output directory. The included `vercel.json` handles direct visits to all three views. Add both Supabase environment variables in Vercel before building, since Vite reads them at build time.
+Choose English, Hindi or Kannada before starting a local stage run to use that language's examples. The [presenter script](docs/demo-script.md) includes timing, narration and a backup recording checklist.
 
-After deployment, visit the HTTPS URL on both devices. Confirm that `/asha`, `/doctor`, and `/demo` load from direct links. Save a sample with ASHA uploads paused. Re-enable uploads and verify the same case appears on the doctor's device.
+## Intake, storage and safety
 
-## Packets and rules
+Speech recognition is optional. If it is absent, denied or unavailable offline, use typed notes or samples. Offline recognition requires browser support and an installed language pack; online recognition may use the browser vendor's speech service. A microphone analyser drives the waveform without recording or uploading audio buffers. Stop/unmount releases its stream. Confirm every suggested field; all numeric values, pregnancy and symptoms remain editable.
 
-The [example record](docs/patient-record.example.json) contains the complete upload shape. Retry metadata stays in IndexedDB. The app counts UTF-8 bytes for the serialized packet and enforces fewer than 120,000 bytes. The dashboard shows actual packet size, the 118 KB demo comparison budget, and an illustrative 20 MB call. The photo check measures brightness only. Its “possibly blurry” message does not represent a separate blur detector.
+Raw typed/recognized text stays in memory and is **never written to IndexedDB or Supabase**. Saved records contain only allowlisted synthetic structured fields, a generated summary, triage reasons and a FHIR R4 collection. The optional photo check reads brightness transiently; it stores no image. “Possibly blurry” is a brightness warning, not a blur detector. Do not enter real names, phone numbers or patient information.
 
-The FHIR R4 collection includes a Patient, available vital measurements, and a reported-symptoms Observation when applicable. It includes no identity details. The parser recognizes bounded keyword and numeric patterns in Kannada, Hindi, and English. Confirm every suggested value in the editable form.
+The 22 illustrative rules have positive, negative/boundary and RED-override tests. Missing values always yield a defined level; they do not imply clinical clearance. Invalid incoming records are rejected, and valid records are rebuilt from the allowed shape. The doctor sees triggered rules, their evidence, measurements and copyable FHIR JSON together. GREEN, AMBER and RED share one priority order across the list and constellation. The canvas displays the first 300 priority-sorted nodes; the list retains all cases. **Pause motion** freezes ambient motion. Reduced-motion preferences remove flights/pulsing and keep short fades.
 
-The 22 demo rules use RED overrides, with scores for ordering within each level. Maternal BP uses either the systolic or diastolic threshold. The adult or unknown-age tachycardia rule uses the requested pulse threshold. The demo SpO₂ and fever cutoffs and level mapping are project settings. Clinical background is available from [WHO IMCI](https://cdn.who.int/media/docs/default-source/mca-documents/child/imci-integrated-management-of-childhood-illness/imci-in-service-training/imci-chart-booklet.pdf), [WHO maternal care](https://iris.who.int/handle/10665/255760), and [CDC Hear Her](https://www.cdc.gov/hearher/maternal-warning-signs/index.html). Technical references are [FHIR R4 vital signs](https://hl7.org/fhir/R4/observation-vitalsigns.html), [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), and [Supabase Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes).
+## Offline and sync
 
-## Phase checks
+The service worker precaches the shell, icons and every JS/CSS route chunk. Visit any route online once, let installation finish, then use browser offline controls and directly reload `/asha`, `/doctor` and `/demo`. Normal route links also work offline. The upload switch pauses application uploads; use browser offline controls or airplane mode to test real network loss.
 
-| Phase | Check 1 | Check 2 | Check 3 |
-| --- | --- | --- | --- |
-| 1 · Scaffold | Run `npm ci`. | Build and check for `dist/sw.js`. | Apply the SQL in the demo project. |
-| 2 · Rules and i18n | Run `npm test`. | Switch through the three ASHA languages. | Compare the risk previews for the three canned scenarios. |
-| 3 · Queue and FHIR | Save with uploads paused. | Refresh and confirm the packet remains queued. | Upload and open the case's FHIR bundle. |
-| 4 · Intake | Try voice with microphone permission. | Try typed or sample input and check autofill. | Select a dark image and check the brightness warning. |
-| 5 · Dashboard | Open the doctor view separately. | Upload a RED packet and check ordering. | Select the node or list item and inspect its details. |
-| 6 · Demo | Open `/demo` on a wide screen. | Save two cases offline and reconnect. | Check that the queue drains and the packet sizes update. |
-| 7 · Delivery | Run the seed twice against a demo project. | Test direct links on Vercel. | Rehearse the [three-minute demo](docs/demo-script.md). |
+Each intake gets one immutable UUID and is committed to Dexie before sending. Retries survive reloads and back off at 2, 4, 8, 16, 32 and 60 seconds, capped at 60 seconds. Browser locks coordinate tabs; conflict-ignore inserts preserve one row and its original sync timestamp even when a successful response is lost. Broadcast events and database reconciliation update other views. Supabase realtime inserts are backed by periodic reads; sanitized cloud snapshots are cached per project for offline review. Connection/configuration/empty states remain visible.
+
+`TextEncoder` measures the exact serialized upload object. Packets must be **fewer than 120,000 UTF-8 bytes**; retry and server sync metadata are excluded. SQL enforces the same compact representation. The [example packet](docs/patient-record.example.json) matches the upload shape. The 20 MB comparison is illustrative; packet sizes and cumulative totals are measured.
+
+## Supabase setup
+
+1. In a disposable demo project, run [supabase/schema.sql](supabase/schema.sql) in the SQL editor. This creates `patients`, size/synthetic constraints, an index, read/insert policies and the realtime publication entry. Re-running the file is supported.
+2. Copy `.env.example` to `.env.local`. Set `VITE_SUPABASE_URL` to the project's API URL and `VITE_SUPABASE_ANON_KEY` to its public publishable (`sb_publishable_…`) or legacy anon key. Leave both blank for local mode. `.env.local` is ignored by Git; the example must stay blank. Secret/service-role keys are rejected by the build and CLI helpers.
+3. Run:
+
+   ```bash
+   npm run check:cloud
+   npm run seed
+   npm run seed
+   npm run build
+   npm run preview
+   ```
+
+   The second seed retains existing IDs. Vite reads public configuration at build time, so rebuild/restart after edits.
+4. Open `/doctor` in a **separate browser profile** and wait for **Live · Supabase**. In `/asha`, pause uploads, load a sample and save it. Re-enable uploads and verify the same case ID on the other browser. Reload the doctor view offline to verify its cached snapshot.
+
+The public project key intentionally enters the browser bundle. Never use a secret/service-role key. **Open read/insert policies are demo-only**, and anyone with the public key can read and insert synthetic rows. They are unsuitable for real patient data or clinical use. Cloud deletion is reserved for the project owner; local reset does not grant delete privileges. Do not enable this prototype for real users.
+
+## Vercel deployment
+
+Deployment is a separate step. Import this Git repository as a Vite project, use Node.js 22.12+ or 24, install with `npm ci`, build with `npm run build`, and publish `dist`. Add both public Supabase variables in Vercel before building if cross-device sync is needed.
+
+`vercel.json` rewrites `/`, `/asha`, `/doctor` and `/demo` to the shell, normalizes trailing slashes, and avoids caching the HTML and service worker indefinitely. After deployment, verify direct HTTPS links and reloads on all three routes, microphone permission/fallback, one-visit offline loading and cross-device sync. These edge checks require the deployed URL; local preview alone does not verify Vercel.
+
+## Verification
+
+See [docs/verification.md](docs/verification.md) for the original ranked audit and regression evidence. Project tests cover all rules, parsing, byte boundaries, identity stripping, legacy migration, stable FHIR IDs, durable sync/lost responses, destination isolation and stage cancellation. The only added dependency is `fake-indexeddb`, development-only, to exercise real Dexie transactions without adding browser bundle weight.
+
+Measured on Chromium headless: `/asha` mobile Lighthouse performance **100**, accessibility **100**, CLS **0**. All routes were inspected at 360px and 1440px; 210 rendered nodes measured approximately 16.7 ms median/p95 frame intervals on this machine. Recheck on the actual presentation laptop and phone; microphone recognition and Vercel edge behavior require the corresponding devices/deployment.
