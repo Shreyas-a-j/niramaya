@@ -57,3 +57,11 @@ Final Node suite: **50 passing tests**. Both configured and zero-environment pro
 The supplied public Supabase configuration was found in `.env.example` and moved to ignored `.env.local`; the committed example remains blank. The endpoint responds, but the last readiness check returned `PGRST205` because `public.patients` was absent. The connected Supabase account could not access that project; the project owner elected to run `supabase/schema.sql` in its SQL editor. Run `npm run check:cloud`, seed twice and complete the separate-browser realtime test after that succeeds. Mock REST tests and a PostgreSQL/PGlite schema harness passed; those do not replace a live-project verification.
 
 Vercel deployment was explicitly deferred. Its actual edge rewrites, HTTPS microphone behavior and deployed offline installation remain pre-demo deployment checks. The recorded backup video is an explicit runbook step, not an artifact recorded by this session.
+
+## Doctor dashboard readability pass
+
+The standalone doctor view now uses a queue-first table with case ID/score, primary reason, priority and received time. Mobile keeps the reason below the case ID and hides the timestamp column. Its map omits decorative stars/glow and stops repainting once settled; the split demo retains its cinematic map and transfer counters. Safety wording is retained.
+
+Browser checks at 360px and 1440px: 30 ordered cases, no overflow or small tested controls, no page/console errors, keyboard selection and exact FHIR clipboard copy pass. The demo still saves, drains and animates a queued packet. Normal priority badges stay on one line.
+
+Measured standalone doctor mobile Lighthouse after the readability pass: performance 98, accessibility 100, CLS 0.
