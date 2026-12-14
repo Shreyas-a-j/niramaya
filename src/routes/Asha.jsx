@@ -101,6 +101,7 @@ export default function Asha() {
         }} />{t('simulate')}</label>
       </div>
     </header>
+    <QueueStack queue={queue} t={t} />
     <form className="intake-form" onSubmit={save}>
       <VoiceIntake key={locale} offline={!connected} locale={locale} t={t} transcript={input.transcript}
         setTranscript={(transcript, source) => setInput({ transcript, source })} apply={apply} words={words} />
@@ -112,6 +113,5 @@ export default function Asha() {
         {message && <p role="status" className={message === 'saved' ? 'muted' : 'warning'}>{t(message)}</p>}
       </div>
     </form>
-    <QueueStack queue={queue} t={t} />
   </article>
 }

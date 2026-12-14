@@ -11,12 +11,13 @@ function point(index, max) {
   return (wave - Math.floor(wave)) * max
 }
 
-export default function Constellation({ patients, selected, onSelect }) {
+export default function Constellation({ patients, selected, onSelect, paused = false }) {
   const canvas = useRef(null)
   const scene = useRef()
   const selectedId = useRef(selected)
   selectedId.current = selected
-  const reduce = useReducedMotion()
+  const preferredReduction = useReducedMotion()
+  const reduce = preferredReduction || paused
   useEffect(() => {
     const element = canvas.current
     const ctx = element.getContext('2d')
@@ -39,10 +40,13 @@ export default function Constellation({ patients, selected, onSelect }) {
         : height * .52 + Math.sin(node.angle) * radius
     }
 
+    function wake() { if (!animation) animation = requestAnimationFrame(draw) }
+
     function layout() {
       sim.force('x', forceX(node => target(node, 'x')).strength(node => node.level === 'RED' ? .26 : .13))
       sim.force('y', forceY(node => target(node, 'y')).strength(node => node.level === 'RED' ? .26 : .13))
       sim.alpha(.9)
+      wake()
     }
 
     function resize() {
@@ -55,13 +59,14 @@ export default function Constellation({ patients, selected, onSelect }) {
     }
 
     scene.current = {
+      redraw: wake,
       setRows(rows) {
         const next = new Map()
         rows.slice(0, 150).forEach((row, index) => {
           const stableNumber = [...row.id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 0)
           const node = known.get(row.id) ?? {
             id: row.id, angle: point(stableNumber, TAU), spread: point(stableNumber + 1, 1),
-            x: initial || reduce ? width / 2 + point(index, 20) : width - 3,
+            x: initial || reduce ? width / 2 + point(index, 20) : 3,
             y: initial || reduce ? height / 2 + point(index + 20, 20) : height * (.15 + point(stableNumber, .7))
           }
           node.level = row.level
@@ -83,7 +88,7 @@ export default function Constellation({ patients, selected, onSelect }) {
     }
 
     function draw(time) {
-      animation = requestAnimationFrame(draw)
+      animation = 0
       if (!width || !height) return
       if (sim.alpha() > .002) sim.tick(reduce ? 6 : 1)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -114,13 +119,17 @@ export default function Constellation({ patients, selected, onSelect }) {
           const progress = (time - flash.time) / 900
           if (progress >= 1) flashes.delete(node.id)
           else {
-            const trail = ctx.createLinearGradient(node.x, node.y, width, flash.y)
+            const trail = ctx.createLinearGradient(node.x + .01, node.y, 0, flash.y)
             trail.addColorStop(0, color)
             trail.addColorStop(1, 'transparent')
             ctx.globalAlpha = Math.max(0, 1 - progress)
             ctx.strokeStyle = trail
             ctx.lineWidth = 2
-            ctx.beginPath(); ctx.moveTo(width, flash.y); ctx.lineTo(node.x, node.y); ctx.stroke()
+            ctx.beginPath(); ctx.moveTo(0, flash.y); ctx.lineTo(node.x, node.y); ctx.stroke()
+            if (red) {
+              ctx.strokeStyle = color; ctx.lineWidth = 1
+              ctx.beginPath(); ctx.arc(node.x, node.y, 12 + progress * 90, 0, TAU); ctx.stroke()
+            }
             ctx.globalAlpha = 1
           }
         }
@@ -137,15 +146,17 @@ export default function Constellation({ patients, selected, onSelect }) {
           ctx.globalAlpha = 1
         }
       }
+      if (!reduce || sim.alpha() > .002 || flashes.size) wake()
     }
 
     const observer = new ResizeObserver(resize)
     observer.observe(element)
     resize()
-    animation = requestAnimationFrame(draw)
+    wake()
     return () => { observer.disconnect(); cancelAnimationFrame(animation); sim.stop(); scene.current = null }
   }, [reduce])
 
+  useEffect(() => { scene.current?.redraw() }, [selected])
   useEffect(() => { scene.current?.setRows(patients) }, [patients, reduce])
   return <canvas ref={canvas} className="constellation" aria-label="Triage constellation. The case list offers keyboard access."
     onClick={event => { const id = scene.current?.pick(event); if (id) onSelect(id) }} />
