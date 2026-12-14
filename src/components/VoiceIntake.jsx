@@ -45,12 +45,7 @@ export default function VoiceIntake({ locale, offline, t, transcript, setTranscr
     if (!SpeechRecognition) { setError(true); return }
     const instance = new SpeechRecognition()
     recognizer.current = instance
-    if (offline && !('processLocally' in instance)) {
-      recognizer.current = null
-      setError(true)
-      return
-    }
-    if (offline) instance.processLocally = true
+    if (offline && 'processLocally' in instance) instance.processLocally = true
     instance.lang = locale
     instance.interimResults = true
     instance.continuous = true

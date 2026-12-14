@@ -10,7 +10,7 @@ Open `/demo?local=1` on the presentation laptop at 1440px or wider. Keep the ASH
 
 1. Run `npm ci`, `npm test`, `npm run build`, then `npm run preview -- --host 0.0.0.0`.
 2. Open `/demo?local=1` once online and wait for the service worker to finish installing.
-3. Press **Reset demo data**. Confirm 30 cases, zero queued packets and zero transfer counters.
+3. Press **Reset demo data**. Confirm 33 cases, zero queued packets and zero transfer counters.
 4. Choose the intake language before starting: English, हिन्दी or ಕನ್ನಡ.
 5. Press **S** or **Start stage**. Press **S** again to stop.
 6. Keep the tab visible. Do not resize or reload during stage mode.
@@ -204,7 +204,7 @@ If the installed app cannot load after unplugging USB, that is expected for a `l
 6. Turn off **Uploads paused**. Watch the queue drain.
 7. Select the RED case, then **Accept case → Follow-up requested. → Add note → Follow-up needed → Complete review**.
 8. Scroll the phone panel to **Sent cases** and show the update.
-9. To reset, press **Reset demo data**. It restores 30 local cases and never deletes cloud rows.
+9. To reset, press **Reset demo data**. It restores 33 local cases and never deletes cloud rows.
 
 ---
 

@@ -399,3 +399,27 @@ nav a { display: inline-flex; align-items: center; justify-content: center; min-
 .follow-up-prompt > p { font-size: .82rem; line-height: 1.45; }
 .follow-up-prompt .button[aria-pressed="true"] { border-color: var(--mint); background: #102820; color: #a3f5dc; }
 @media (max-width: 400px) { .patient-chip { flex-direction: column; align-items: stretch; } }
+
+/* Patient-level review queue, timeline and diagnostics. */
+.patient-table .case-open strong { display: block; }
+.patient-table .case-open small { color: var(--muted); }
+.case-count-badge { display: inline-grid; place-items: center; min-width: 26px; min-height: 26px; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.timeline-members { margin: 4px 0 12px; }
+.member-chip.is-static { cursor: default; }
+.patient-timeline { margin-bottom: 12px; }
+.timeline-list { display: grid; gap: 7px; margin: 0 0 12px; padding: 0; list-style: none; }
+.timeline-list li { border-left: 2px solid var(--signal, var(--border)); background: #0e1927; border-radius: 0 10px 10px 0; }
+.timeline-list li.is-selected { outline: 1px solid var(--mint); }
+.timeline-open { display: grid; gap: 3px; width: 100%; padding: 9px 11px; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.timeline-open small { color: var(--muted); }
+.patient-timeline .fhir-panel { border-top: 1px solid var(--border); padding-top: 10px; }
+.patient-timeline .fhir-panel summary { cursor: pointer; font-size: .82rem; }
+.patient-timeline .fhir-panel pre { max-height: 260px; overflow: auto; padding: 10px; border-radius: 10px; background: #0b1522; font-size: .68rem; }
+.diagnostics { padding: 16px; max-width: 720px; margin: 0 auto; }
+.diagnostic-list { display: grid; gap: 8px; margin-top: 12px; }
+.diagnostic-row { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 9px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #0e1927; }
+.diagnostic-row small { grid-column: 2 / -1; color: var(--muted); }
+.diagnostic-row[data-state="good"] .status-dot { background: #76e5bb; }
+.diagnostic-row[data-state="waiting"] .status-dot { background: #ffc574; }
+.diagnostic-row[data-state="bad"] .status-dot { background: #ff707c; }
+@media (max-width: 620px) { .diagnostic-row { grid-template-columns: auto 1fr; } .diagnostic-row small { grid-column: 1 / -1; } }

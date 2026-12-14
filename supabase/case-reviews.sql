@@ -1,8 +1,10 @@
 -- Run after schema.sql when upgrading an existing demo project.
+-- schema.sql already creates this table, its policies and its realtime entry;
+-- this file remains as a standalone upgrade path and is safe to re-run.
 -- DEMO ONLY: public read/insert, synthetic cases, preset notes, no clinician identity.
 create table if not exists public.case_reviews (
   id uuid primary key,
-  case_id uuid not null references public.patients(id),
+  case_id uuid not null references public.cases(id),
   action text not null check (action in ('accept', 'note', 'complete', 'reopen')),
   note_code text check (note_code in ('reviewed', 'information_requested', 'follow_up_requested', 'referral_recorded')),
   outcome text check (outcome in ('reviewed', 'follow_up', 'referred')),
@@ -21,7 +23,7 @@ drop policy if exists demo_review_read on public.case_reviews;
 create policy demo_review_read on public.case_reviews for select to anon, authenticated using (true);
 drop policy if exists demo_review_insert on public.case_reviews;
 create policy demo_review_insert on public.case_reviews for insert to anon, authenticated with check (
-  exists (select 1 from public.patients where id = case_id and payload->'synthetic' = 'true'::jsonb)
+  exists (select 1 from public.cases where id = case_id and payload->'synthetic' = 'true'::jsonb)
 );
 do $$
 begin

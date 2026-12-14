@@ -5,15 +5,16 @@ Synthetic data only. Scores are illustrative. GREEN is not clinical clearance. T
 ## Before the room fills (2 minutes)
 
 1. Laptop: run `npm run build` once, then `npm run preview -- --host 0.0.0.0`.
-2. Laptop: open `http://localhost:4173/cards/` and leave the four-card sheet on screen. Print the same page as a backup.
-3. Phone: connect to the same network. If you use the local preview, QR 1 only works when the phone can reach the laptop. For a real phone demo, regenerate QR 1 with the deployed URL:
+2. Laptop: open `http://localhost:4173/demo?check=1` and confirm service worker, seed and camera are green.
+3. Laptop: open `http://localhost:4173/cards/` and leave the four-card sheet on screen. Print the same page as a backup.
+4. Phone: connect to the same network. If you use the local preview, QR 1 only works when the phone can reach the laptop. For a real phone demo, regenerate QR 1 with the deployed URL:
    ```bash
    VITE_PUBLIC_URL=https://your-demo.vercel.app npm run qr
    ```
    then reprint.
-4. Phone: close the app, keep the camera app ready. Do **not** open `/asha` yet.
-5. Laptop: open `/doctor` in a second tab so the incoming case has somewhere to land.
-6. If using Supabase, confirm `/doctor` shows **Live · Supabase**. If it shows **Local demo**, that is fine; the case will appear in the same browser.
+5. Phone: close the app, keep the camera app ready. Do **not** open `/asha` yet.
+6. Laptop: open `/doctor` in a second tab so the incoming case has somewhere to land.
+7. If using Supabase, confirm `/doctor` shows **Live · Supabase**. If it shows **Local demo**, that is fine; the case will appear in the same browser.
 
 ## The exact script
 

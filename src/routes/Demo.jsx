@@ -5,6 +5,7 @@ import Doctor from './Doctor.jsx'
 import StageMode from '../components/StageMode.jsx'
 import { cloudMode, localRehearsal } from '../lib/supabase.js'
 import DemoIntro from '../components/DemoIntro.jsx'
+import Diagnostics from '../components/Diagnostics.jsx'
 
 function firstVisit() {
   try { return sessionStorage.getItem('niramaya-intro-seen') !== 'true' } catch { return true }
@@ -17,6 +18,7 @@ export default function Demo() {
     setIntro(false)
     try { sessionStorage.setItem('niramaya-intro-seen', 'true') } catch { /* Intro still dismisses. */ }
   }, [])
+  if (new URLSearchParams(window.location.search).get('check') === '1') return <Diagnostics />
   return <>
     <AnimatePresence>{intro && <DemoIntro onDone={finishIntro} />}</AnimatePresence>
     <div className="demo-toolbar"><p><span className="eyebrow">The connection is the story</span><span>One field worker. One shared view.</span></p>

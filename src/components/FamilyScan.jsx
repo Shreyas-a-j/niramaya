@@ -66,6 +66,7 @@ export default function FamilyScan({ t, active, onChangePatient, onStartVisit, o
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
       const element = video.current
+      if (!element) { stopCamera(); return }
       element.srcObject = stream.current
       await element.play()
       setCamState('scanning')
@@ -114,7 +115,7 @@ export default function FamilyScan({ t, active, onChangePatient, onStartVisit, o
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8"/></svg>
         {camState === 'scanning' ? t('stopCamera') : t('scanCard')}
       </button>
-      {camState === 'scanning' && <div className="camera-preview"><video ref={video} muted playsInline /><button type="button" className="button" onClick={stopCamera}>{t('stopCamera')}</button></div>}
+      <div className="camera-preview" style={camState === 'scanning' ? undefined : { display: 'none' }}><video ref={video} muted playsInline /><button type="button" className="button" onClick={stopCamera}>{t('stopCamera')}</button></div>
       {camState === 'cameraDenied' && <p className="warning" role="status">{t('cameraDenied')}</p>}
       {camState === 'noCamera' && <p className="warning" role="status">{t('noCamera')}</p>}
       {camState === 'cameraError' && <p className="warning" role="status">{t('cameraError')}</p>}

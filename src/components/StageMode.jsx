@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { db } from '../lib/db.js'
-import { seedRecords } from '../lib/seed-data.js'
+import { demoSeed, seedVersion } from '../lib/demo-seed.js'
 import { cloudMode, localRehearsal } from '../lib/supabase.js'
 import { setSimulatedOffline } from '../lib/sync.js'
 import { runStage, stageDuration } from '../lib/stage.js'
@@ -31,19 +31,25 @@ export default function StageMode({ ashaRef, doctorRef, onStart }) {
     if (cloudMode) { window.location.assign('/demo?local=1&reset=1'); return }
     setBusy(true); setMessage(''); setSimulatedOffline(true)
     try {
-      const clear = () => db.transaction('rw', db.queue, db.demoPatients, db.reviewEvents, db.submitted, async () => {
+      const bundle = demoSeed()
+      const clear = () => db.transaction('rw', db.queue, db.demoPatients, db.reviewEvents, db.submitted, db.households, db.patients, db.meta, async () => {
         await db.queue.where('destination').equals('local').delete()
         await db.reviewEvents.where('destination').equals('local').delete()
         await db.submitted.where('destination').equals('local').delete()
         await db.demoPatients.clear()
-        await db.demoPatients.bulkPut(seedRecords().map(row => ({ ...row, synced_at: row.created_at })))
+        await db.households.clear()
+        await db.patients.clear()
+        await db.households.bulkPut(bundle.households)
+        await db.patients.bulkPut(bundle.patients)
+        await db.demoPatients.bulkPut(bundle.cases.map(row => ({ ...row, synced_at: row.created_at })))
+        await db.meta.put({ key: 'demo-seed', version: seedVersion, seededAt: Date.now(), at: new Date().toISOString() })
       })
       if (navigator.locks) await navigator.locks.request('niramaya-upload', clear)
       else await clear()
       ashaRef.current?.clear(); doctorRef.current?.reset()
       window.dispatchEvent(new Event('niramaya-reset'))
       try { localStorage.setItem('niramaya-reset', String(Date.now())) } catch { /* Local reset still succeeds. */ }
-      setElapsed(0); setCaption(null); setMessage('Local synthetic demo reset to 30 cases.')
+      setElapsed(0); setCaption(null); setMessage(`Local synthetic demo reset to ${bundle.cases.length} cases.`)
       return true
     } catch { setMessage('Could not reset local storage. Close other demo windows and retry.'); return false }
     finally { setBusy(false); setSimulatedOffline(false) }
